@@ -15,6 +15,9 @@ export const site = {
   helpUrl: 'https://support.gohappli.com/',
   appUrl: 'https://app.gohappli.com',
   signInUrl: 'https://app.gohappli.com/login',
+  // Set this to the App Store product URL when the iPhone app is live; leave it empty until then.
+  // Shape only, not a real id: https://apps.apple.com/us/app/happli/idXXXXXXXXX
+  appStoreUrl: '' as string,
   contactEmail: 'hello@gohappli.com',
   /** The legal entity and its mailing address, shown in the footer on every page. */
   legalName: 'Happy Industries, Inc. dba Happli',
