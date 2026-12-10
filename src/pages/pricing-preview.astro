@@ -1,0 +1,265 @@
+---
+// Pricing preview: a HIDDEN mockup of a proposed pricing page. noindex,nofollow with a self canonical, left out of
+// the nav, footer and sitemap (astro.config.mjs), and nothing on the live site links here. The live /pricing/ and
+// src/config/pricing.ts are unchanged. Happli numbers come from src/config/pricing.ts; the proposal-only numbers
+// come from src/config/pricing-preview.ts. No SoftwareApplication JSON-LD, so these prices are never advertised.
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PageIntro from '../components/sections/PageIntro.astro';
+import SectionHead from '../components/sections/SectionHead.astro';
+import CtaBand from '../components/sections/CtaBand.astro';
+import Icon from '../components/Icon.astro';
+import { site } from '../config/site';
+import { umamiAttrsForHref } from '../lib/umami-events.mjs';
+import { plan, marketingAddOn, monthlyTotal, yearlySavePercent, usd, yearlyTotal } from '../config/pricing';
+import { exampleLocations, rebuildFee, seoAddOn, websitePlan } from '../config/pricing-preview';
+
+const { launch, regular, extraMember } = plan;
+const ctaAttrs = umamiAttrsForHref(site.cta.href, { location: 'pricing-preview' });
+const extraLocation = (b: 'monthly' | 'yearly') => monthlyTotal(1, 2, b) - monthlyTotal(1, 1, b);
+const packs = marketingAddOn.packs;
+const first = packs[0];
+const last = packs[packs.length - 1];
+const n = (x: number) => x.toLocaleString('en-US');
+
+// The example: monthly launch prices, 1 team member who takes bookings per location.
+const L = exampleLocations;
+const seoTotal = L * seoAddOn.perLocation;
+const happliTotal = monthlyTotal(1, L, 'monthly');
+const examples = [
+  {
+    name: 'Website + SEO',
+    math: `${usd(websitePlan.monthly)} + ${L} × ${usd(seoAddOn.perLocation)}`,
+    total: websitePlan.monthly + seoTotal,
+  },
+  {
+    name: 'Happli',
+    note: '1 team member per location, website included',
+    math: `${usd(launch.monthly)} + ${L - 1} × ${usd(extraLocation('monthly'))}`,
+    total: happliTotal,
+  },
+  {
+    name: 'Happli + SEO',
+    math: `${usd(happliTotal)} + ${usd(seoTotal)}`,
+    total: happliTotal + seoTotal,
+  },
+];
+---
+
+<BaseLayout
+  title="Pricing preview | Happli"
+  description={`Proposed pricing: the website for ${usd(websitePlan.monthly)} a month, or Happli with your website included. Add SEO for +${usd(seoAddOn.perLocation)} a month per location.`}
+  hiddenPreview
+>
+  <PageIntro
+    eyebrow="Pricing"
+    title="Two plans and one add-on."
+    lede="Pick the website, or Happli with your website included. Add SEO whenever you want."
+    cta={false}
+    center
+  >
+    <p class="preview-note"><span class="badge badge-soon">Preview: proposed pricing, not live</span></p>
+  </PageIntro>
+
+  <section class="pp" aria-label="Plans">
+    <div class="wrap">
+      <fieldset class="billing">
+        <legend class="visually-hidden">Billing</legend>
+        <label><input type="radio" name="billing" value="monthly" /><span>Monthly</span></label>
+        <label><input type="radio" name="billing" value="yearly" checked /><span>Yearly <em>Save {yearlySavePercent}%</em></span></label>
+      </fieldset>
+
+      <div class="plans">
+        <article class="plan" aria-labelledby="plan-website">
+          <h2 id="plan-website">{websitePlan.name}</h2>
+          <p class="for">For businesses not on Happli</p>
+          <p class="price"><span class="amount">{usd(websitePlan.monthly)}</span><span class="unit">/mo</span></p>
+          <p class="bill">Flat per site</p>
+          <ul class="checks">
+            <li><Icon name="check" size={16} strokeWidth={2} /><span>Every location page included</span></li>
+            <li><Icon name="check" size={16} strokeWidth={2} /><span>Built by our team at gohappybeauty</span></li>
+            <li><Icon name="check" size={16} strokeWidth={2} /><span>Add SEO whenever you want</span></li>
+          </ul>
+          <a class="btn btn-ghost" href={site.cta.href} target="_blank" rel="noopener" {...ctaAttrs}>Book a demo</a>
+        </article>
+
+        <article class="plan featured" aria-labelledby="plan-happli">
+          <h2 id="plan-happli">{plan.name}</h2>
+          <p class="for">{plan.forWho}</p>
+          <span class="badge">Launch price</span>
+          <p class="price">
+            <span class="m"><span class="amount">{usd(launch.monthly)}</span><span class="unit">/mo</span><s><span class="visually-hidden">Regular price </span>{usd(regular.monthly)}</s></span>
+            <span class="y"><span class="amount">{usd(launch.yearly)}</span><span class="unit">/mo</span><s><span class="visually-hidden">Regular price </span>{usd(regular.yearly)}</s></span>
+          </p>
+          <p class="bill"><span class="m">Billed monthly</span><span class="y">Billed yearly ({usd(yearlyTotal(launch.yearly))}/yr)</span></p>
+          <p class="site">Your website is included<span>At no extra cost</span></p>
+          <ul class="checks">
+            <li><Icon name="check" size={16} strokeWidth={2} /><span>No setup fee and free import</span></li>
+            <li><Icon name="check" size={16} strokeWidth={2} /><span>No contract</span></li>
+            <li><Icon name="check" size={16} strokeWidth={2} /><span>Free front desk and admin logins</span></li>
+          </ul>
+          <a class="btn btn-coral" href={site.cta.href} target="_blank" rel="noopener" {...ctaAttrs}>Book a demo</a>
+        </article>
+      </div>
+
+      <article class="addon" aria-labelledby="seo-title">
+        <div class="addon-top">
+          <div>
+            <span class="badge badge-soon">Works on either plan</span>
+            <h3 id="seo-title">{seoAddOn.name.replace('-', '‑')}</h3>
+            <p>Get found by more clients near each of your locations.</p>
+          </div>
+          <p class="amt">+{usd(seoAddOn.perLocation)}<span class="unit">/mo</span><span class="per-loc">per location</span></p>
+        </div>
+        <ul class="checks seo">
+          {seoAddOn.features.map((f) => <li><Icon name="check" size={16} strokeWidth={2} /><span>{f}</span></li>)}
+        </ul>
+      </article>
+
+      <div class="more" aria-labelledby="more-title">
+        <h2 id="more-title">If you need more</h2>
+        <ul>
+          <li><b>Extra Happli locations</b> are half price: {usd(extraLocation('monthly'))}/mo, or {usd(extraLocation('yearly'))}/mo billed yearly.</li>
+          <li><b>Each extra team member who takes bookings:</b> +{usd(extraMember.monthly)}/mo, or +{usd(extraMember.yearly)}/mo billed yearly.</li>
+          <li><b>Marketing credit packs:</b> from {usd(first.price)}/mo ({n(first.credits)} credits) to {usd(last.price)}/mo ({n(last.credits)} credits). 1 credit = {marketingAddOn.emailsPerCredit} emails, 1 text = {marketingAddOn.creditsPerText} credits.</li>
+          <li><b>Appointment reminder texts</b> are always free.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="rebuild-title">
+    <div class="wrap">
+      <div class="rebuild">
+        <div>
+          <p class="eyebrow">Existing website clients</p>
+          <h2 id="rebuild-title">Moving to the new website</h2>
+          <p>
+            Already have a website with us? Moving it to the new website, or to Happli, is a one-time rebuild fee. It starts
+            at {usd(rebuildFee.start)} and goes up {usd(rebuildFee.step)} every {rebuildFee.every} signups, up to {usd(rebuildFee.cap)}.
+            New Happli signups still pay no setup fee.
+          </p>
+        </div>
+        <p class="amt">from {usd(rebuildFee.start)}<span class="per-loc">one time, up to {usd(rebuildFee.cap)}</span></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="example-title">
+    <div class="wrap">
+      <SectionHead eyebrow="Example" title={`A ${L}-location studio`} id="example-title" center>
+        Monthly launch prices.
+      </SectionHead>
+      <div class="ex">
+        {examples.map((e) => (
+          <div class="ex-card">
+            <h3>{e.name}</h3>
+            {e.note && <p class="ex-note">{e.note}</p>}
+            <p class="ex-math">{e.math}</p>
+            <p class="ex-total">{usd(e.total)}<span class="unit">/mo</span></p>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <CtaBand
+    title="Not sure where to start?"
+    body="Book a 30-minute call and we'll walk through your studio."
+    secondary={{ label: 'Get started', href: '/signup/' }}
+  />
+</BaseLayout>
+
+<style>
+  .preview-note { margin-top: 20px; }
+  .badge-soon { background: var(--surface); color: var(--muted); border: 1px solid var(--line-strong); }
+
+  .pp { padding-block: clamp(32px, 4vw, 48px) 0; }
+  .pp > .wrap { display: flex; flex-direction: column; align-items: center; }
+  .billing {
+    display: inline-flex; margin: 0 0 28px; padding: 2px; border: 1px solid var(--line);
+    border-radius: var(--radius-pill); background: var(--surface);
+  }
+  .billing label {
+    position: relative; display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px;
+    border-radius: var(--radius-pill); font-size: 14px; font-weight: 600; cursor: pointer; color: var(--muted);
+  }
+  .billing em { font-style: normal; font-size: 12px; color: var(--coral-ink); margin-left: 6px; }
+  .billing input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+  .billing label:has(:checked) { background: var(--ink); color: #fff; }
+  .billing label:has(:checked) em { color: #ffc9cd; }
+  .billing label:has(:focus-visible) { outline: 2px solid var(--ink); outline-offset: 3px; }
+  .y { display: none; }
+  .pp:has(input[value='yearly']:checked) .y { display: inline; }
+  .pp:has(input[value='yearly']:checked) .m { display: none; }
+
+  .plans, .addon, .more { width: 100%; max-width: 900px; }
+  .plans { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; align-items: stretch; }
+  .plan {
+    display: flex; flex-direction: column; padding: 40px;
+    background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-xl);
+  }
+  .plan.featured { border: 2px solid var(--coral); box-shadow: var(--shadow-card); }
+  .plan h2 { font-size: 34px; letter-spacing: -0.02em; }
+  .for { margin-top: 6px; color: var(--muted); }
+  .plan .badge { align-self: flex-start; margin-top: 16px; }
+  .price { margin-top: 16px; font-family: var(--serif); line-height: 1; }
+  .amount { font-size: 64px; letter-spacing: -0.02em; }
+  .unit { font: 500 16px var(--sans); color: var(--muted); }
+  .price s { margin-left: 10px; font: 500 20px var(--sans); color: var(--faint); }
+  .bill { margin-top: 8px; font-size: 14px; color: var(--muted); }
+  .site {
+    padding: 14px 16px; margin-top: 24px; border-radius: var(--radius); background: var(--blush-2);
+    font-weight: 600; font-size: 15px; color: var(--ink);
+  }
+  .site span { display: block; font-weight: 400; font-size: 14px; color: var(--muted); }
+  .plan .checks { gap: 10px; margin: 24px 0 28px; }
+  .plan .checks li { font-size: 15px; }
+  .plan .btn { width: 100%; margin-top: auto; }
+
+  .addon {
+    margin-top: 24px; padding: 36px 40px; border: 1px solid var(--line); border-radius: var(--radius-xl); background: var(--page);
+  }
+  .addon-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+  .addon-top > div { flex: 1; min-width: 0; }
+  .addon h3 { margin-top: 12px; font-size: 28px; letter-spacing: -0.01em; }
+  .addon-top p { margin-top: 6px; color: var(--muted); }
+  .amt { flex: 0 0 auto; text-align: right; font-family: var(--serif); font-size: 40px; line-height: 1; white-space: nowrap; }
+  .addon-top .amt { margin-top: 0; color: var(--ink); }
+  .per-loc { display: block; margin-top: 6px; font: 400 14px var(--sans); color: var(--muted); }
+  .checks.seo { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 24px; margin-top: 24px; }
+  .checks.seo li { font-size: 15px; }
+
+  .more { margin-top: 40px; padding: 0 8px; }
+  .more h2 { font-size: 18px; letter-spacing: -0.01em; }
+  .more ul { margin: 10px 0 0; padding-left: 1.2em; display: grid; gap: 6px; font-size: 15px; color: var(--muted); }
+  .more b { color: var(--ink); font-weight: 600; }
+
+  .rebuild {
+    display: flex; justify-content: space-between; align-items: flex-start; gap: 32px; max-width: 900px; margin-inline: auto;
+    padding: 36px 40px; border-radius: var(--radius-xl); background: var(--cta-band);
+  }
+  .rebuild h2 { margin-top: 12px; font-size: 28px; letter-spacing: -0.01em; }
+  .rebuild p:not(.eyebrow):not(.amt) { margin-top: 10px; max-width: 34em; color: var(--ink-2); }
+
+  .ex { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; max-width: 900px; margin: 40px auto 0; }
+  .ex-card {
+    display: flex; flex-direction: column; padding: 28px;
+    border: 1px solid var(--line); border-radius: var(--radius-xl); background: var(--surface);
+  }
+  .ex-card h3 { font-size: 23px; letter-spacing: -0.01em; }
+  .ex-note { margin-top: 4px; font-size: 14px; color: var(--muted); }
+  .ex-math { margin-top: 16px; font-size: 15px; color: var(--muted); }
+  .ex-total { margin-top: auto; padding-top: 12px; font-family: var(--serif); font-size: 44px; line-height: 1; }
+
+  @media (max-width: 860px) {
+    .plans, .ex { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (max-width: 760px) {
+    .plan { padding: 28px 22px; }
+    .amount { font-size: 56px; }
+    .addon, .rebuild { padding: 28px 20px; }
+    .addon-top, .rebuild { flex-direction: column-reverse; gap: 12px; }
+    .amt { text-align: left; }
+    .checks.seo { grid-template-columns: minmax(0, 1fr); }
+  }
+</style>
