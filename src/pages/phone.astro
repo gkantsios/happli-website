@@ -15,7 +15,7 @@ import { site } from '../config/site';
 
 const title = 'Happli on Your Phone | Run Your Spray Tan Studio from Your Phone';
 const description =
-  'Check your day, approve drafted texts and check clients out from your phone. Happli works in your phone browser at app.gohappli.com, with nothing to download.';
+  'See your day, handle what needs you and check clients out from your iPhone. Get the Happli app on the App Store, or open it in your browser at app.gohappli.com.';
 
 // TODO confirm: the owner phone view is ready to advertise (see /features, "Check your day from your phone").
 const things: Feature[] = [
@@ -28,9 +28,9 @@ const things: Feature[] = [
 ];
 
 const faq: FaqItem[] = [
-  { q: 'Is there a Happli app in the App Store or Google Play?', a: 'Not today. Happli runs in your phone browser at app.gohappli.com, so there is nothing to download.' },
+  { q: 'Is there a Happli app in the App Store or Google Play?', a: "Yes. The Happli iPhone app is on the App Store. There is no Android app yet. You can also open Happli in your phone's browser at app.gohappli.com. Clients do not need an app." },
   { q: 'Do my clients need to install anything?', a: 'No. Clients book from a web page on their own phones. Share the link or embed it on your website.' },
-  { q: 'Does it work on a tablet or computer too?', a: 'Yes. It is the same Happli, with a layout that fits your screen.' },
+  { q: 'Does it work on a tablet or computer too?', a: 'Yes, in a browser at app.gohappli.com. The App Store app is for iPhone.' },
 ];
 ---
 
@@ -42,10 +42,13 @@ const faq: FaqItem[] = [
   <PageIntro
     eyebrow="Happli on your phone"
     title="Your studio, in your pocket."
-    lede="Between clients, in the car or on the couch. Open Happli in your phone's browser to see your day, handle what needs you and check people out."
+    lede="Between clients, in the car or on the couch. Use the Happli iPhone app, or open Happli in your browser, to see your day, handle what needs you and check people out."
     secondary={{ label: 'Sign in at app.gohappli.com', href: site.signInUrl }}
   >
-    <p class="note"><Icon name="check" size={13} strokeWidth={2.2} /> A web app. Nothing to download from an app store.</p>
+    <p class="note">
+      <Icon name="check" size={13} strokeWidth={2.2} />
+      {site.appStoreUrl ? <a href={site.appStoreUrl} rel="noopener">Get it on the App Store.</a> : 'Get it on the App Store.'}
+    </p>
   </PageIntro>
 
   <Split id="needs" eyebrow="Needs you" title="One short list, wherever you are">
