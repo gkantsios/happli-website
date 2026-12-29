@@ -113,7 +113,7 @@
   },
   "budget": {
     "per_run_usd": 0,
-    "ai_panel_cadence_days": 14,
+    "ai_panel_cadence_days": 7,
     "health_diff_cadence_days": 1,
     "claim_reverify_sample": 3,
     "_comment": "Happli guardrails: the paid keyword-data budget is $0. Free sources and Search Console only; a step that needs paid data takes its free fallback or is recorded as unchecked. Cost never overrides a quality gate.",
@@ -220,7 +220,7 @@
     "cadence_days": 7
   },
   "cadence": {
-    "_comment": "Freshness windows in hours, not a schedule: the skill runs only when someone invokes it. A panel younger than its window is read from cache. See measure.md section 0.",
+    "_comment": "Freshness windows in hours, not a schedule: the daily loop runs once a day and people can invoke it too. A panel younger than its window is read from cache. See measure.md section 0.",
     "gsc_hours": 20,
     "health_hours": 6,
     "link_check_hours": 20,
@@ -235,8 +235,12 @@
     "site_search_hours": 168
   },
   "git": {
-    "_comment": "How a run ends. none: show the diff (the default). commit: commit code + .seo/ on the current branch, only when it is not main, never push. There is no pr mode: a human pushes, opens the PR and merges.",
-    "mode": "none"
+    "_comment": "How a run ends. none: show the diff. commit: commit code + .seo/ on the current branch, only when it is not main, never push. pr-merge (set by Grant, Dec 29, 2026): the daily loop commits on a growth/ branch, pushes it, opens one PR, squash-merges once CI (Cloudflare Workers Builds) passes, never with red CI, never force-push or push to main, then verifies the live pages and appends to .seo/daily-log.md.",
+    "mode": "pr-merge",
+    "merge": "squash",
+    "branch_prefix": "growth/",
+    "ci": "Cloudflare Workers Builds",
+    "review": "after the change is live (Grant)"
   },
   "_comment_competitors": "sitemap_url enables the weekly competitor delta panel (measure.md 6d): health_diff.py fingerprints it into .seo/competitors/<domain>/ and competitor_diff.py reports new pages, retitles and keyword gains. null skips the sitemap half; the ranked-keyword half still runs when DataForSEO is connected.",
   "repo": {
@@ -254,7 +258,7 @@
     "top_queries": 20
   },
   "distribute": {
-    "_comment": "The distribute lane. A create-* row younger than window_days with no distribute row is a candidate. social_skill stays null: the lane always writes a social brief for a human and never posts (Happli guardrails).",
+    "_comment": "The distribute lane. A create-* row younger than window_days with no distribute row is a candidate. social_skill stays null: the lane always writes a social brief for a human and never posts (Happli guardrails). IndexNow is pinged by .github/workflows/indexnow.yml after each merge.",
     "social_skill": null,
     "window_days": 14
   },
@@ -265,18 +269,21 @@
     "_comment": "Set by the site owner. These win over every other setting and every line of the skill. Full text: .seo/GUARDRAILS.md.",
     "paid_budget_usd": 0,
     "data_sources": "free sources and Google Search Console only",
+    "ai_answer_tracking": "weekly, on Grant's ChatGPT (Codex CLI) and Claude (claude.ai) subscriptions; never paid AI APIs",
     "never": [
-      "open, update or merge pull requests",
-      "push",
-      "publish",
-      "deploy",
-      "change DNS or routes",
-      "submit to IndexNow, Search Console, Bing or directories",
-      "post to social media",
-      "schedule itself or run unattended"
+      "merge with red or missing CI",
+      "force-push, push straight to main, or bypass branch protection",
+      "work on any repo or site other than gohappli.com",
+      "change DNS, routes, Cloudflare settings or secrets",
+      "submit to Search Console, Bing or directories (IndexNow is pinged by .github/workflows/indexnow.yml after each merge)",
+      "post to social media or contact anyone",
+      "call a paid keyword-data or AI API",
+      "add noindex or nofollow",
+      "change legal pages, src/config/pricing.ts or /compare-v2/ without Grant's say-so"
     ],
-    "ends_on": "a diff, or a commit on the current branch when it is not main, for human review",
-    "runs": "on demand only",
+    "ends_on": "daily: a squash-merged PR after CI passes, then a live check and a .seo/daily-log.md entry; interactive: a diff or a commit for review",
+    "runs": "daily ship loop on gohappli.com (/seo daily), plus on demand",
+    "competitor_claims": "every claim links to the vendor's own page with the date it was checked",
     "banned_name_patterns": [
       "(?i)my\\s*sun\\s*less"
     ]

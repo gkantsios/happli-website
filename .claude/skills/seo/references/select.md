@@ -115,7 +115,7 @@ Write the top ten with scores to the run record. That table is how the next run,
 Any operator that ranks on a fixed rubric ends up doing the same kind of thing every day, because the kind that scored well yesterday still scores well today. Two guards:
 
 - **Saturation penalty.** If the last five executed runs share an action, subtract 2 from every candidate of that action today. If the last five share a lane and a content type, subtract 3 from that type. This is the cross-lane guard. `opportunity-research.md` §C.5 runs a finer type/vein penalty *inside* the editorial sub-score; apply each once, at its own level, not both to the same number.
-- **Explore slot.** At least one of the top three presented at the checkpoint must be from a different action than the top candidate. There is no unattended mode on this repo; the human picks.
+- **Explore slot.** At least one of the top three presented at the checkpoint must be from a different action than the top candidate. In an interactive run the human picks; in the daily loop (Happli guardrails) the run takes the top candidates and records the explore option it passed over.
 
 ## 5. Blocked candidates
 
@@ -139,7 +139,7 @@ One more exception: `distribute` acts on a page that is on cooldown by definitio
 
 Interactive session: present the top three as a table with action, target, evidence, score, and effort, then one question to the user. The human may pick, redirect, or say "measure only."
 
-Unattended runs are not allowed on this repo (Happli guardrails): always stop at the checkpoint and wait for the human's choice.
+Daily loop (Happli guardrails, `/seo daily`): don't stop. Take the top candidates in priority order that fit one reviewable PR, write the top three table to the run record, and file anything that needs the human in `needs-you.md`. An interactive `/seo` run still stops here and waits for the human's choice.
 
 ## 7. measure-only
 

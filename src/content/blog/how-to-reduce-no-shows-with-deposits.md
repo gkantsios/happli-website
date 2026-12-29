@@ -21,6 +21,7 @@ faq:
     a: 'Yes, and keep the rule the same for everyone. You can require a deposit for online bookings, bookings by your team, or both. That setting applies to every appointment in that channel, rather than being waived client by client.'
 related:
   - get-your-studio-recommended-in-chatgpt
+  - best-spray-tan-booking-software
 ---
 
 A deposit reduces no-shows because the client has already paid something to hold the slot. Skipping now costs them money, so they show up, or they cancel early enough for you to rebook the time. The deposit works best when it's taken at booking, sized to the service, backed by a short written policy, and repeated in every reminder. Booking software with deposits does the collecting. The policy is what changes behavior.
@@ -130,3 +131,5 @@ Use this as a starting point. Change the amounts and times to fit your studio, a
 Happli is booking software for salons, spas and beauty studios, with deposits built in. You can require a deposit as a percent of the booked total, for online bookings, bookings by your team, or both. When a deposit is required online, the booking is confirmed once it's paid. Payments go through your own Stripe account, Happli takes no cut of them, and deposits already paid come off the balance at checkout. You set your cancellation window in your booking rules, and when a client doesn't show, you mark the no-show and, if you've turned on a no-show fee, collect it through a secure Stripe payment link. Confirmations and reminders go out by text or email in your own wording, once you turn them on, and reports show deposits, no-show fees and no-shows. See [all of Happli's features](/features/), or read [how deposits and no-show fees work](https://support.gohappli.com/hc/happli-help/articles/i3-how-do-deposits-and-no-show-fees-work) in our help center.
 
 A booking page that takes deposits also matters when new clients find you through AI search. We cover that in [how to get your beauty studio recommended in ChatGPT](/blog/get-your-studio-recommended-in-chatgpt/).
+
+Run a spray tan studio? See [how Happli works for spray tan studios](/spray-tan-studio-software/). Still choosing a tool? Our guide to the [best spray tan booking software in 2026](/blog/best-spray-tan-booking-software/) compares six, deposits included, and [our comparisons](/compare/) go deeper on [Vagaro](/compare/vagaro/), [GlossGenius](/compare/glossgenius/) and [Mangomint](/compare/mangomint/).

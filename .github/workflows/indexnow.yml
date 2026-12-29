@@ -1,0 +1,53 @@
+# Tells IndexNow (Bing and other engines; Google doesn't use it) to recrawl gohappli.com pages after each
+# push to main. Cloudflare Workers Builds deploys the same push, so the script waits, then checks the key
+# file is live before it submits. On a push it sends only sitemap URLs whose <lastmod> is on or after the
+# previous commit's date (resubmitting the whole sitemap every time is noise). Run it by hand to send the
+# whole sitemap, or only the URLs you list. The IndexNow key is public by design (it's served at
+# https://gohappli.com/<key>.txt), so no secret is needed. See scripts/indexnow-ping.mjs.
+name: IndexNow
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      urls:
+        description: 'Space-separated URLs or paths to submit (blank = every URL in the sitemap)'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: indexnow
+  cancel-in-progress: false
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Submit URLs to IndexNow
+        env:
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+          URLS: ${{ github.event.inputs.urls }}
+        run: |
+          WAIT=0
+          SINCE=""
+          if [ "$EVENT" = "push" ]; then
+            WAIT=240
+            # The previous commit's date (UTC), matching the sitemap's lastmod dates. Blank = whole sitemap.
+            if [ -n "$BEFORE" ] && [ "$BEFORE" != "0000000000000000000000000000000000000000" ]; then
+              SINCE=$(TZ=UTC git log -1 --date=format-local:%Y-%m-%d --format=%cd "$BEFORE" 2>/dev/null || true)
+            fi
+          fi
+          # URLS is split on spaces on purpose: one argument per URL.
+          node scripts/indexnow-ping.mjs --wait "$WAIT" ${SINCE:+--changed-since "$SINCE"} $URLS

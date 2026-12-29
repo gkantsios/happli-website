@@ -8,7 +8,8 @@
 
 | Date | Title | Type | Slug / URL | Target keyword | Vol | Bucket | Original data (source · n · as-of) | Refresh due | Primary internal links | Commit / PR |
 |---|---|---|---|---|---|---|---|---|---|---|
-{{SHIPPED_ROWS}}
+| 2026-12-29 | Best spray tan booking software in 2026 (priced and compared) | listicle | /blog/best-spray-tan-booking-software/ | best spray tan booking software | TODO | TODO | none: vendor pricing pages (Square, Fresha, Vagaro, GlossGenius, Mangomint), checked 2026-12-29 | 2027-03-29 (quarterly: competitor prices) | /spray-tan-studio-software/, /compare/, /compare/vagaro/, /compare/glossgenius/, /compare/mangomint/, /compare/vagaro-vs-square/, /pricing/, /features/#online-booking, /features/#payments, /phone/, /blog/how-to-reduce-no-shows-with-deposits/ | daily batch 1, PR: (filled after opening) |
+| 2026-12-29 | Internal links to /spray-tan-studio-software/, /compare/ and the blog (repair: orphan-ish niche page) | link edit | /, /features/, /pricing/, /compare/, /spray-tan-studio-software/, /compare/glossgenius/, /compare/vagaro/, /compare/mangomint/, /compare/vagaro-vs-square/, /blog/how-to-reduce-no-shows-with-deposits/, /blog/get-your-studio-recommended-in-chatgpt/ | n/a | n/a | n/a | none | n/a | inbound to /spray-tan-studio-software/ and /blog/best-spray-tan-booking-software/ from both crawl hubs (/ and /compare/) | daily batch 1, PR: (filled after opening) |
 
 <!-- Append one row per piece at Step 5. Type ∈ guide | how-to | listicle | definition | comparison | data-study | resource | opinion | case-study | tool -->
 <!-- Tools: add a maintenance note to the row for anything with decaying data (fee schedules, rates, limits) — what expires and roughly when. -->
@@ -26,7 +27,7 @@
 
 | Slug / URL | Published | Indexed? (state · checked) | Read @28d (clicks · impr · pos) | Read @56d (clicks · impr · pos) | Site-wide same window (clicks · impr) | Best lever (recover/CTR/rank · est. clicks) | State | Note / next action |
 |---|---|---|---|---|---|---|---|---|
-{{PERFORMANCE_ROWS}}
+| /blog/best-spray-tan-booking-software/ | 2026-12-29 | not checked yet (check ~2027-01-01) | due ~2027-01-26 | due ~2027-02-23 | | | unmeasured | Check index state 3 days after deploy; first read at 28 days |
 
 <!-- Two clocks. Index status: check ~3 days after deploy, on anything published in the last 30 days not yet confirmed indexed. Performance: measure any piece live 21+ days and not measured in the last 30. -->
 <!-- Indexed? holds the coverage state verbatim (e.g. "Submitted and indexed", "Crawled - currently not indexed", "URL is unknown to Google", "noindex") plus the date checked. Each state has a different fix — see references/gsc.md §3a. -->

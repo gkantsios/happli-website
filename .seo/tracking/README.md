@@ -1,6 +1,6 @@
 # Tracking: Search Console, Bing and weekly checks
 
-Do these once after the site is live on gohappli.com. Steps marked **Grant** need access to Cloudflare or the Google and Microsoft accounts.
+Do steps 1, 2 and 4 once after the site is live on gohappli.com. Steps marked **Grant** need access to Cloudflare or the Google and Microsoft accounts. Step 3 is automatic, and the daily `/seo` loop runs the weekly check in step 5 (see `../GUARDRAILS.md`).
 
 ## 1. Google Search Console (Grant)
 
@@ -20,13 +20,13 @@ Do these once after the site is live on gohappli.com. Steps marked **Grant** nee
 3. Check **Sitemaps** lists `sitemap-index.xml`.
 4. Bing powers some AI assistants' web search, so this matters for AI answers too.
 
-## 3. IndexNow (optional, Grant)
+## 3. IndexNow (automatic)
 
-IndexNow tells Bing and some other engines the moment a page changes. A person does this; the `/seo` skill never submits anything.
+IndexNow tells Bing and some other engines the moment a page changes. Google doesn't use it. It's set up in the repo, so nobody submits by hand:
 
-1. Generate a key (a random string of 8 to 128 characters) and save it as a text file at `public/<key>.txt` containing only the key.
-2. After each deploy, send changed URLs: `curl "https://api.indexnow.org/indexnow?url=https://gohappli.com/pricing/&key=<key>"`.
-3. Skip if it feels like overhead. Google doesn't use IndexNow.
+- The key file is `public/975a3ed7c3c69fc7ce07e95f6d1870a3.txt`, served at `https://gohappli.com/975a3ed7c3c69fc7ce07e95f6d1870a3.txt`. The key is public by design.
+- After each push to `main`, `.github/workflows/indexnow.yml` waits for the deploy, checks the key file is live, and submits the sitemap URLs whose `lastmod` changed since the previous commit (`scripts/indexnow-ping.mjs`). The workflow log shows the HTTP status: 200 or 202 means received, not indexed.
+- To send the whole sitemap once (for example after the first deploy), run the IndexNow workflow by hand from the GitHub Actions tab with the URLs box left blank. To preview what would be sent: `node scripts/indexnow-ping.mjs --dry-run`.
 
 ## 4. Baseline (week 0)
 
@@ -34,7 +34,7 @@ In Search Console, export Performance for the last 28 days (queries, pages, coun
 
 ## 5. Weekly check (15 minutes)
 
-Pick a fixed day. Use a private window, US location, signed out.
+Pick a fixed day. For Google and Bing, use a private window, US location, signed out.
 
 **Rankings for 20 core terms.** Take the 20 highest-priority terms from `.seo/keyword-map.csv`. Suggested list:
 
@@ -61,7 +61,7 @@ Pick a fixed day. Use a private window, US location, signed out.
 
 For each, record in `.seo/tracking/rankings.csv` (`date,keyword,google_position,bing_position,url`): the position of gohappli.com (or "none"), and which URL ranks. Use Search Console's Performance tab for average position (it lags 2 to 3 days) rather than relying only on manual checks.
 
-**AI answer checks.** For the same 20 terms, ask ChatGPT (search on), Perplexity, Google (AI Overview or AI Mode) and Claude (web search on). Record in `.seo/tracking/ai-answers.csv` (`date,engine,query,mentioned,cited_url,competitors_named,notes`):
+**AI answer checks.** For the same 20 terms, ask ChatGPT (search on) and Claude (web search on), on Grant's subscriptions: ChatGPT through the Codex CLI, Claude at claude.ai. Never use a paid AI API for this. Google's AI Overview or AI Mode can be read from a normal signed-out search; Perplexity's free tier is optional, and an engine that can't be checked is recorded as unchecked. Record in `.seo/tracking/ai-answers.csv` (`date,engine,query,mentioned,cited_url,competitors_named,notes`):
 
 - Is Happli mentioned? Is gohappli.com cited as a source?
 - Which competitors are named, and which sources are cited?
