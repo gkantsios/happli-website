@@ -13,6 +13,7 @@ export function organization() {
     logo: abs('/logo.png'),
     email: site.contactEmail,
     description: site.positioning,
+    sameAs: ['https://www.g2.com/products/happli/reviews'],
   };
 }
 
@@ -47,6 +48,7 @@ export function softwareApplication() {
     '@type': 'SoftwareApplication',
     name: site.name,
     url: `${site.url}/`,
+    sameAs: ['https://www.g2.com/products/happli/reviews'],
     applicationCategory: 'BusinessApplication',
     operatingSystem: 'Web',
     description: `${site.positioning} Online booking, deposits, reminders, packages and checkout for spray tan studios and beauty pros.`,
