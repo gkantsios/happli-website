@@ -1,6 +1,6 @@
 ---
 name: seo
-description: "The whole organic stack for a site or app: SEO, answer engines (AEO/GEO), programmatic pages, editorial content, free tools, technical health, claim accuracy, off-page briefs and distribution. Each run measures, ranks every action on one scale, does the best one. Runs on demand only. Use for SEO, AEO, GEO, LLMO, organic traffic, rankings, Search Console, GSC, Bing, IndexNow, indexing, sitemap, robots.txt, llms.txt, AI crawlers, AI citations, AI visibility, 'what does ChatGPT say about us', keyword research, 'what should I publish next', guides, how-tos, listicles, comparisons, alternatives or /compare/ or /for/ pages, programmatic SEO, free tool for leads, striking distance, content decay or refresh, canonical, redirects, schema, JSON-LD, Core Web Vitals, site audit, technical SEO, internal links, orphan pages, backlinks, directories, outreach, competitor teardown, 'why don't we rank', 'we need traffic', or the next best SEO move."
+description: "The whole organic stack for a site or app: SEO, answer engines (AEO/GEO), programmatic pages, editorial content, free tools, technical health, claim accuracy, off-page briefs and distribution. Each run measures, ranks every action on one scale, does the best one. On gohappli.com it runs as a daily ship loop (measure, fix on a branch, open a PR, squash-merge once CI passes) and whenever someone types /seo. Use for SEO, AEO, GEO, LLMO, organic traffic, rankings, Search Console, GSC, Bing, IndexNow, indexing, sitemap, robots.txt, llms.txt, AI crawlers, AI citations, AI visibility, 'what does ChatGPT say about us', keyword research, 'what should I publish next', guides, how-tos, listicles, comparisons, alternatives or /compare/ or /for/ pages, programmatic SEO, free tool for leads, striking distance, content decay or refresh, canonical, redirects, schema, JSON-LD, Core Web Vitals, site audit, technical SEO, internal links, orphan pages, backlinks, directories, outreach, competitor teardown, 'why don't we rank', 'we need traffic', or the next best SEO move."
 disable-model-invocation: true
 metadata:
   version: 2.2.0
@@ -10,14 +10,27 @@ metadata:
 
 ## Happli guardrails (override everything below)
 
-These four rules come from the site owner and win over any other line in this skill, its references, its assets and its scripts. If a step would break one, skip the step, say so in the run record and the final message, and file what a human would need to do in `.seo/needs-you.md`. `.seo/GUARDRAILS.md` holds the same rules for this repo.
+These rules come from the site owner (Grant; updated December 29, 2026) and win over any other line in this skill, its references, its assets and its scripts. If a step would break one, skip the step, say so in the run record and the final message, and file what a human would need to do in `.seo/needs-you.md`. `.seo/GUARDRAILS.md` holds the same rules for this repo.
 
 1. **$0 paid keyword-data budget.** Free sources and Google Search Console only. Never call DataForSEO, a paid OpenSEO or rank-tracker endpoint, a paid SERP or backlink API, or any other metered service, and never recommend connecting one. Where a step needs paid data, use the free fallback (`research-recipes.md` "No keyword tool", web search, Search Console) or record the gap as unchecked. `config.budget.per_run_usd` is 0 and stays 0.
-2. **Proposes changes on a branch; never opens PRs, publishes or deploys.** The most a run may do is commit to the current branch when it is not `main` (`config.git.mode: commit`); the default is `none` (show the diff). Never push, never open or update a pull request, never merge, never deploy, never change DNS or routes, never write to a CMS, never submit to IndexNow, Search Console, Bing or any directory, and never post to social media. A human reviews the branch and does all of that.
-3. **On demand only, never scheduled.** A run happens only when a person types `/seo` (or one of its modes). Never create a cron job, scheduled task, loop, wakeup or recurring trigger, and never treat a run as unattended: every run is interactive, so the select step stops for the human's choice. "Daily", "monthly" and cadence windows below only describe how fresh cached data must be when someone does run it.
+2. **AI-answer tracking runs on Grant's subscriptions, never paid AI APIs.** The weekly answer-engine panel runs on Grant's ChatGPT subscription (through the Codex CLI) and Grant's Claude subscription (claude.ai). Never call a metered OpenAI, Anthropic, Perplexity or other AI API for measurement, and never buy an AI-visibility panel. Engines that can't be reached that way are recorded as unchecked.
+3. **Daily ship loop, on gohappli.com only.** Once a day a run measures, picks the next best fixes, implements them on a branch, opens a pull request and squash-merges it once CI (Cloudflare Workers Builds) passes (`config.git.mode: pr-merge`). Merging to `main` deploys; Grant reviews after the change is live, not before. Only in this repo. Never merge with red or missing CI, never force-push, never push straight to `main`, never bypass branch protection. Never change DNS, routes, Cloudflare settings or secrets, never write to a CMS, never post to social media, never contact anyone, and never submit to Search Console, Bing or directories; those stay briefs in `needs-you.md`. IndexNow is pinged by `.github/workflows/indexnow.yml` after each push to `main`, never by hand from a run. Legal pages, prices (`src/config/pricing.ts`) and the hidden `/compare-v2/` pages change only on Grant's say-so. If the live check after a merge fails, open a revert PR the same day. The "Daily loop" section below has the steps.
 4. **One competitor is banned.** It is the brand matched, case-insensitively, by the pattern `my\s*sun\s*less`; it is identified only by that pattern so a repo-wide search for its name stays empty. Never name, compare against or mention it anywhere: no comparison or alternatives page, keyword, brief, roadmap row, table cell, alt text, competitor entry, answer-engine prompt or run record. Keep it out of `config.competitors`. `.seo/truth-checks.json` fails any content that matches the pattern.
+5. **Every competitor claim carries a source link and a check date.** Each price or feature claim about another company on a published page links to that company's own page and says when it was checked.
+6. **Never noindex.** Never add `noindex` or `nofollow` to a page, header or link, and never drop a public page from the sitemap to hide it. The pages that already carry noindex (`/compare-v2/`, `/thanks/`, the 404 page, sections switched off in `src/config/site.ts`) stay as Grant set them.
 
-One skill owns the whole organic stack: classic search, answer engines, programmatic pages, editorial content, free tools, technical health, product-claim accuracy, off-page briefs and distribution. Each run measures first, ranks every kind of action on one scale, does the single best one, verifies it, and writes down what it did and what it did not do. Run it again and it picks the next-best thing. `/seo` runs only when someone invokes it, and it is not a content quota.
+Where a reference below says a human pushes, opens the PR, merges or picks at the checkpoint, on this repo the daily loop does it within these rules. Interactive `/seo` runs still stop at the checkpoint for the person's choice.
+
+### Daily loop
+
+1. **Measure.** Search Console, the health diff, the truth check, and index checks on recently shipped URLs. Once a week, the AI-answer panel on Grant's ChatGPT (Codex CLI) and Claude (claude.ai) subscriptions.
+2. **Pick the next fixes in priority order.** The fixed overrides first (reachability and index regressions, truth contradictions, user-facing harm), then the rubric. Don't stop at the checkpoint: take the top candidates that fit one reviewable PR, and file anything that needs Grant in `needs-you.md`.
+3. **Branch and PR.** Implement on a `growth/` branch; run `npm run build`, `npm run check`, `npm test` and `truth_check.py`; open one PR that lists every change.
+4. **CI green, then squash-merge.** Wait for Workers Builds to pass, then squash-merge. Red CI: fix it on the branch or close the PR. Never merge red.
+5. **Verify the live pages.** Each changed URL returns 200, shows the change, has no `noindex`, and is in the sitemap with a current `lastmod`.
+6. **Append to `.seo/daily-log.md`.** Date, what shipped, the PR number, what was verified live, what's left for tomorrow.
+
+One skill owns the whole organic stack: classic search, answer engines, programmatic pages, editorial content, free tools, technical health, product-claim accuracy, off-page briefs and distribution. Each run measures first, ranks every kind of action on one scale, does the single best one, verifies it, and writes down what it did and what it did not do. Run it again and it picks the next-best thing. On this repo it runs once a day as the daily loop, and whenever someone invokes it. It is not a content quota.
 
 Correcting what is already live (`correct`, `repair`, `refresh`, `consolidate`, `prune`, `verify-product`) is scored against creating something new, and usually wins. A run that ends in "nothing beats the bar today, here is what I measured" is a successful run.
 
@@ -39,6 +52,7 @@ These are not four more rules. They are the lens the rubric's `strategic` axis s
 | Invocation | What happens |
 |---|---|
 | `/seo` | One run, on demand. Measure → select across all actions → execute one → verify → register. |
+| `/seo daily` | The daily loop (guardrail 3): measure, pick the next fixes without stopping, branch, PR, squash-merge on green CI, verify live, append to `.seo/daily-log.md`. |
 | `/seo measure` | Measure and write the run record. Select nothing. |
 | `/seo fix <what>` | Force the fix lane on a named page, claim, or defect. |
 | `/seo write [topic]` | Force one editorial piece. |
@@ -99,12 +113,12 @@ Two hard gates come out of measurement. If the last three published pieces are n
 | `aeo-fix` | Reachability, extractability, entity clarity, accuracy at the cited source. | `lanes/aeo.md` |
 | `offpage-brief` | A directory, mention or outreach brief. A human sends it. | `lanes/offpage.md` |
 | `index-nudge` | A specific URL stuck unindexed. | `lanes/technical.md` |
-| `distribute` | A fresh piece gets its first push: briefs for a human (an IndexNow submission for the one URL, social posts, one third-party push). Nothing is submitted or posted by the run. | `lanes/distribute.md` |
+| `distribute` | A fresh piece gets its first push: briefs for a human (social posts, one third-party push). Nothing is posted by the run; IndexNow is pinged by the post-merge workflow. | `lanes/distribute.md` |
 | `measure-only` | Nothing beats the bar, or the run is a remeasure. | — |
 
 Fixed overrides, in order, before any scoring: reachability and index regressions; truth contradictions and accuracy failures; repairs that cause user-facing harm (a wrong address, a wrong medical or legal statement, private data in analytics). Everything else ranks by expected movement divided by effort, with the site's own priors adjusting confidence (a refresh that has beaten the control seven times in nine scores like it), a seasonality bonus on topics that peak in the next eight weeks, and a saturation penalty so the skill does not write the same kind of thing every day. Two portfolio gates from the census sit above the rubric: while the site's invisible share is high, creates cannot win; and a content vein whose cohort went cold is closed to new pages until a refresh in it moves.
 
-Present the top three with numbers and one question to the user, and wait for the answer (every run on this repo is interactive; there are no unattended runs). Anything that needs a human decision goes to `needs-you.md` rather than blocking, and is then asked in full in the final message (Step 6).
+In an interactive run, present the top three with numbers and one question to the user, and wait for the answer. In the daily loop, don't stop: take the top candidates in priority order and record why each won. Anything that needs a human decision goes to `needs-you.md` rather than blocking, and is then asked in full in the final message (Step 6).
 
 ### Step 3. Execute
 
@@ -122,11 +136,11 @@ Every lane ends in gates. Deterministic checks run as scripts (`word_count.py`, 
 
 The run record is for the next run. The final message is for the human, who will not open `.seo/`, the run record, or any other file to understand it. `references/register.md` §6 is the contract. In one line: every decision, question, or item the message mentions is stated in full where it is mentioned. An ID like `NY-3`, a file path, or "see the run record" is never a substitute for saying what the thing is.
 
-The message has five parts, in this order: what was done and why it won; what was verified and what could not be; what was left undone that the next run inherits; the decisions waiting on the human, each written as a complete question with its options and a recommendation; and how the run ended (diff on the tree, or a commit on the current non-main branch).
+The message has five parts, in this order: what was done and why it won; what was verified and what could not be; what was left undone that the next run inherits; the decisions waiting on the human, each written as a complete question with its options and a recommendation; and how the run ended (diff on the tree, a commit on the current non-main branch, or in the daily loop the PR link, the merge and what was verified live).
 
 ## Cadence: running it more than once
 
-The skill can be run repeatedly, back to back, whenever someone invokes it; it never runs itself. Three things make that safe and cheap; each is enforced in the step it belongs to.
+The skill can be run repeatedly, back to back. On this repo the daily loop runs it once a day; people can also invoke it. Three things make that safe and cheap; each is enforced in the step it belongs to.
 
 - **Panels have a freshness window** (`measure.md` §0). Search Console updates once a day with a lag, the live site does not change between two runs an hour apart, and the community sources do not either. Each panel reads its cached file if it is younger than its window and only re-pulls when it is stale. Run twelve, thirteen and fourteen of the day measure for free; only the action costs anything.
 - **Targets have a cooldown** (`select.md` §5b). A page or claim acted on in the last 21 days is excluded from the pool unless a new tier-1 or tier-2 signal appears, because the live data cannot yet show whether the last action worked. Without this, run two would pick the same low-CTR page run one just rewrote, since the site still shows the old title.
@@ -134,24 +148,24 @@ The skill can be run repeatedly, back to back, whenever someone invokes it; it n
 
 **Parallel runs are not supported.** `.seo/` is a set of append-and-rewrite files and the working tree is shared; two runs editing the ledger or the same data file at once will lose one of them. Run them one after another. If parallelism ever matters, the shape is one worktree per run, a lock file on `.seo/`, and a merge step for the ledger; it is not built.
 
-**Review branches carry the state.** The whole state lives in `.seo/` inside the repo, so every run's ledger row, snapshots, radar signals and run record ride on the same branch as the change they describe. A human reviews the branch, opens any PR and merges it; the next run inherits the state once that lands on main. Three consequences:
+**Branches carry the state.** The whole state lives in `.seo/` inside the repo, so every run's ledger row, snapshots, radar signals and run record ride on the same branch as the change they describe. In the daily loop the run opens the PR and squash-merges it once CI passes, and Grant reviews after it's live; the next run inherits the state from main. Three consequences:
 
-- **One run, one change.** The run record is the review note. Reviewing the branch is reviewing the decision.
+- **One run, one PR.** A daily PR may carry a small batch of fixes; the run record and `daily-log.md` entry are the review note.
 - **Merge before the next run.** Cooldown, freshness windows and debt are read from `.seo/` on main; a run started before the previous branch merged cannot see what that run did. The start-of-run guard in `register.md` fetches main and refuses to proceed if main carries a newer run record than the worktree.
 - **The dataset grows by about half a megabyte a day.** `scripts/compact_state.py` thins snapshots older than 30 days to weekly and older than six months to monthly. The register step runs it on the first run of each month; the census keeps working on whatever files remain.
 
-`config.git.mode` decides how a run ends: `none` (show the diff, the default) or `commit` (commit on the current branch, only when it is not `main`, never push). There is no `pr` mode on this repo. Pushing, opening a PR and merging are always a human's; on this repo merging is deploying.
+`config.git.mode` decides how a run ends: `none` (show the diff), `commit` (commit on the current branch, only when it is not `main`, never push) or `pr-merge` (the daily loop on this repo: push the branch, open a PR, squash-merge once Workers Builds passes, never with red CI). On this repo merging is deploying, so the post-merge live check is part of the run.
 
 ## Rules
 
 Each one was learned by breaking it.
 
 **Publishing and contact**
-- Never push, open a PR, merge, publish, or deploy. Committing happens only when `config.git.mode` is `commit` and the branch is not `main`; everything after that is a human's. On repos where main deploys, a merge is a deploy.
+- Push, open a PR and merge only in `pr-merge` mode, on this repo, through a branch and a PR whose CI passed; squash-merge, never force-push, never push to `main`. In `none` and `commit` mode, never push, open a PR or merge. On repos where main deploys, a merge is a deploy, so verify the live pages after it.
 - Never contact anyone. Write briefs and punch lists. A human sends them.
 - Never manufacture consensus: no astroturfing, incentivized reviews, sockpuppets, or bot-only content.
 - Never serve engines different content than humans. Cloaking is the one shortcut that gets a domain removed.
-- Never distribute by posting or submitting. Social posts, IndexNow and sitemap submissions, directory listings, threads and outreach are all briefs in `needs-you.md` for a human.
+- Never distribute by posting or submitting. Social posts, Search Console sitemap submissions, directory listings, threads and outreach are all briefs in `needs-you.md` for a human. IndexNow is pinged by `.github/workflows/indexnow.yml` after each merge, with the changed URLs only.
 
 **Money**
 - Never spend. The paid keyword-data budget is $0 (`config.budget.per_run_usd` is 0): free sources and Search Console only. A step that needs paid data takes its free fallback or is recorded as unchecked.
@@ -207,7 +221,7 @@ The skill is host-agnostic. `references/tools.md` is the capability registry: wh
 | Own-site search truth | Search Console | Paste an export |
 | Bing | Bing Webmaster API key in env (`config.bing.api_key_env`) | Skip the panel |
 | Market data, SERP, backlinks, AI mentions, trends | Free sources only ($0 budget; DataForSEO is not used) | `references/research-recipes.md` "No keyword tool" |
-| Answer-engine responses | Host model with web search, labeled as such (no paid panel) | Skip the panel |
+| Answer-engine responses | Weekly, on Grant's ChatGPT (Codex CLI) and Claude (claude.ai) subscriptions, with web search on, labeled as such. Never a paid AI API or panel | Record the engine as unchecked |
 | Site crawl, rank tracking, GA4 outcomes, on-site search | OpenSEO | `scripts/crawl_check.py`, `scripts/health_diff.py`; outcomes "not connected," never zero |
 | Community demand | A community-search skill, if installed | `site:` web searches |
 | Social drafts | A social brief in `needs-you.md` (never a posting skill) | — |

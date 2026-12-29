@@ -139,7 +139,8 @@ Clicks are tracked too, by default, when an element has `data-umami-event` (plus
 
 ## SEO
 
-- `@astrojs/sitemap` writes `sitemap-index.xml` on every build, and `public/robots.txt` points to it.
+- `@astrojs/sitemap` writes `sitemap-index.xml` on every build, and `public/robots.txt` points to it. Every URL gets a `<lastmod>` from `src/lib/sitemap-lastmod.mjs`: an article's `updatedDate` (or `pubDate`), a hub's newest article, or the last git commit that touched a page's source file. If git history is missing or shallow, the page gets the fixed `FALLBACK_DATE` in that file; the build log says which case applied.
+- **IndexNow.** After every push to `main`, `.github/workflows/indexnow.yml` runs `scripts/indexnow-ping.mjs`. The script waits for the deploy, checks the key file `public/975a3ed7c3c69fc7ce07e95f6d1870a3.txt` is live at `https://gohappli.com/975a3ed7c3c69fc7ce07e95f6d1870a3.txt`, and then submits every sitemap URL to `api.indexnow.org` (Bing and others; Google doesn't use IndexNow). The key is public by design, so it isn't a secret. To check what would be sent: `node scripts/indexnow-ping.mjs --dry-run`. To submit only some URLs: `node scripts/indexnow-ping.mjs /pricing/ /blog/<slug>/`, or run the workflow by hand with its `urls` input. If you change the key, rename the file and update `KEY` in the script.
 - Every page sets a unique title and meta description, a canonical URL (on `https://gohappli.com`, with a trailing slash), and Open Graph and Twitter tags. The default share image is `public/og-default.png` (1200×630).
 - Every page has `Organization` and `WebSite` JSON-LD (added in `BaseLayout`). Home, /pricing/ and the niche page add `SoftwareApplication` with the Solo and Studio `offers`; any page that renders an FAQ gets `FAQPage`; other pages get `BreadcrumbList`.
 - `public/robots.txt` allows search and AI-answer crawlers and blocks training-only crawlers. See `.seo/robots.md`.

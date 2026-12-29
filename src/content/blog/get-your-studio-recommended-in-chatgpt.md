@@ -154,3 +154,5 @@ A robots.txt change takes [about 24 hours](https://platform.openai.com/docs/bots
 ## Want a booking page that's ready when ChatGPT sends someone?
 
 Happli gives salons, spas and beauty studios a public booking page with deposits and reminders, studio info that stays in sync with your gohappybeauty website, and easy CSV import from what you use now. [Book a demo](https://tidycal.com/gkantsios/happli-demo) and we'll walk through it.
+
+Running a spray tan studio? See [how Happli works for spray tan studios](/spray-tan-studio-software/), how to [reduce no-shows with deposits](/blog/how-to-reduce-no-shows-with-deposits/), or, if you're still choosing a tool, the [best spray tan booking software in 2026](/blog/best-spray-tan-booking-software/) and [how Happli compares](/compare/).

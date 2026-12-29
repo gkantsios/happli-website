@@ -73,7 +73,8 @@ How a run ends is `config.git.mode`:
 | Mode | What the run does at the end |
 |---|---|
 | `none` | Shows the diff (code plus `.seo/` changes) and stops. The default. |
-| `commit` | Commits everything the run touched, code and `.seo/` together, subject `seo: <action> <target> (<run id>)`, body the run record, on the current branch only when it is not `main`. Never pushes and never opens a PR (Happli guardrails); a human does both. |
+| `commit` | Commits everything the run touched, code and `.seo/` together, subject `seo: <action> <target> (<run id>)`, body the run record, on the current branch only when it is not `main`. Never pushes and never opens a PR. |
+| `pr-merge` | The Happli daily loop. Commits as in `commit` on a `growth/` branch, pushes it, opens one PR listing every change, waits for CI (Cloudflare Workers Builds) and squash-merges only when it passes. Then verifies the changed pages live and appends the entry to `.seo/daily-log.md` with the PR number. Never force-pushes, never pushes to `main`, never merges red. |
 
 In every mode the commit or diff includes the `.seo/` changes. A code change without its ledger row and run record is the one thing the next run cannot recover from, because it will re-derive the same candidate from unchanged live data and do it again.
 
@@ -101,7 +102,7 @@ A `correct`, `repair`, `consolidate` or `verify-product` action writes `.seo/evi
 
 ## 5. What never gets registered
 
-- A merge or a deploy. The skill commits or opens a PR only when `config.git.mode` says so, and never merges.
+- A merge or a deploy as a result. The skill commits, opens a PR or merges only when `config.git.mode` says so (`pr-merge` on this repo); a merge is registered with what the live check saw, never as "done" on its own.
 - A 200 or 202 from IndexNow, or a sitemap submission, as "indexed."
 - A gate as passed when it was not run.
 - An answer-engine rate without its sample size.
