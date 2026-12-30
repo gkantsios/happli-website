@@ -1,4 +1,5 @@
 // Single place for site-wide settings. Change the CTA link, contact email or nav here.
+import { changelogEnabled } from '../lib/changelog-flag';
 
 export type NavLink = { label: string; href: string };
 
@@ -59,6 +60,8 @@ export const site = {
       { label: 'Spray tan studio software', href: '/spray-tan-studio-software/' },
       ...(sections.blog ? [{ label: 'Blog', href: '/blog/' }] : []),
       ...(sections.compare ? [{ label: 'Compare', href: '/compare/' }] : []),
+      // "What's new" (/changelog/): off until the changelog is launched (src/lib/changelog-flag.ts).
+      ...(changelogEnabled() ? [{ label: "What's new", href: '/changelog/' }] : []),
     ] satisfies NavLink[],
     legal: [
       { label: 'Privacy', href: '/privacy/' },

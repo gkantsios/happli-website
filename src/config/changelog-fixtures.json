@@ -1,0 +1,23 @@
+{
+  "$comment": "FIXTURES for previews and tests only: invented sample lines and a drawn sample image, never published. Used only when the build runs with CHANGELOG_ENABLED=true and CHANGELOG_SOURCE=fixtures; that mode refuses to run on Cloudflare's build servers. Real entries come from the Worker's storage (src/lib/changelog.ts).",
+  "entries": [
+    {
+      "id": "fx-7c1e9a40",
+      "date": "2026-12-30T15:20:00Z",
+      "text": "Book an appointment at a custom time that is not in the time list.",
+      "image": {
+        "src": "/changelog/img/e678c23b67a1f19b5426352047b023503d12609604cae61e4ba7d3d107162d7b.webp",
+        "alt": "Sample appointment screen with demo data",
+        "width": 1200,
+        "height": 750
+      }
+    },
+    { "id": "fx-3b52d1f8", "date": "2026-12-29T18:05:00Z", "text": "See exact cents for taxes, tips, balances and refunds." },
+    { "id": "fx-90aa44c2", "date": "2026-12-28T14:40:00Z", "text": "Manage appointments more easily on phones, tablets and computers." },
+    { "id": "fx-5e07b6d3", "date": "2026-12-24T16:00:00Z", "text": "Review gift cards & packages in one place." },
+    { "id": "fx-d4418e91", "date": "2026-12-23T13:30:00Z", "text": "Clients see a clear message on the booking form if their phone number is not valid." },
+    { "id": "fx-2fb7c605", "date": "2026-12-18T20:10:00Z", "text": "Send yourself a test of any automatic message before your clients see it." },
+    { "id": "fx-a86d3e17", "date": "2026-12-16T17:45:00Z", "text": "Pick which team member a client books with, right on the booking page." },
+    { "id": "fx-61c9f2ab", "date": "2026-12-15", "text": "Take a deposit with Apple Pay or Google Pay at booking." }
+  ]
+}

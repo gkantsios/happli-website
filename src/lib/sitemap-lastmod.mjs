@@ -127,14 +127,17 @@ export function builtSitemapProblems(dir, map = pages, today) {
   return problems;
 }
 
-/** Astro integration: list it after sitemap(). Fails the build when the sitemap and the map disagree. */
-export function sitemapLastmodCheck() {
+/**
+ * Astro integration: list it after sitemap(). Fails the build when the sitemap and the map disagree.
+ * map: the checked-in map plus any dates derived at build time (the changelog's, from its newest entry).
+ */
+export function sitemapLastmodCheck(map = pages) {
   return {
     name: 'sitemap-lastmod-check',
     hooks: {
       'astro:build:done': ({ dir, logger }) => {
         const out = fileURLToPath(dir);
-        const problems = builtSitemapProblems(out);
+        const problems = builtSitemapProblems(out, map);
         if (problems.length) throw new Error(`[sitemap-lastmod] ${problems.length} problem(s):\n- ${problems.join('\n- ')}`);
         logger.info(`every sitemap URL (${readBuiltSitemap(out).length}) has its lastmod from ${MAP_FILE}`);
       },
