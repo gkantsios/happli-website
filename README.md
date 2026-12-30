@@ -39,7 +39,8 @@ npm run build && npx wrangler deploy --dry-run
 | `src/content/blog/`, `src/content/compare/` | Markdown posts |
 | `public/` | Files served as-is: logos, favicons (`favicon.ico` is made by `node scripts/generate-favicon.mjs`), `robots.txt`, the default social image, `_redirects` (Cloudflare edge redirects) |
 | `wrangler.jsonc` | Cloudflare Worker config: the Worker `happli-website` serves `dist/` as static assets and runs `worker/` only for `/api/*` |
-| `worker/` | The Worker script: `POST /api/waitlist` (the Marketing add-on waitlist on /pricing/; see below) |
+| `worker/` | The Worker script: `POST /api/waitlist` (the Marketing add-on waitlist on /pricing/; see below) and the changelog's storage routes (off; see "What's new changelog") |
+| `src/changelog/` | The "What's new" page and its RSS feed. Not in `src/pages/` on purpose: they are added to the build only when the changelog is on |
 | `TODO.md` | Launch blockers, claims to confirm and placeholders to fill |
 
 ## Homepage hero
@@ -202,3 +203,30 @@ npx wrangler dev --var TURNSTILE_SECRET_KEY:1x0000000000000000000000000000000AA 
 ```
 
 `npm test` runs the Worker tests. They mock `fetch`, so nothing reaches Kit or Cloudflare.
+
+## What's new changelog (/changelog/), OFF by default
+
+A public, weekly "What's new" page with an RSS feed and a per-week "Copy Facebook post" button. The plan: a happli-coo GitHub Action filters merged, deployed pull requests, and writes only sanitized one-line entries (and an optional WebP screenshot) to this site's Worker, which stores them in Cloudflare KV and R2. The site build reads them back from the Worker. No GitHub token or private-repo access exists in this repo or its build. This repo holds the read side, the page and the (disabled) write endpoint; the Action is a separate change.
+
+**It is off until launch.** Without `CHANGELOG_ENABLED=true` in the build, the build has no `/changelog/` page, no RSS, no sitemap entry and no footer or roadmap link (`src/lib/changelog-flag.ts`; `worker/test/changelog-build.test.ts` pins this), and the Worker's `CHANGELOG_ENABLED` var (`wrangler.jsonc`, `"false"`) makes its changelog routes answer exactly as if they did not exist.
+
+| Piece | Where |
+|---|---|
+| Entry shape and the text rules (plain ASCII sentence, at most 160 characters, no URL, email, phone or markup; images only `/changelog/img/<sha256>.webp`) | `src/lib/changelog-entry.ts`, used by the Worker and the build |
+| Build-time loader: reads `GET /api/changelog/entries` from the Worker, merges `src/config/changelog-backfill.json`, drops ids in `src/config/changelog-removals.json`. A failed read or one invalid entry fails the build, so the previous site stays live | `src/lib/changelog.ts` |
+| Weeks (Monday to Sunday, New York time), counts, the Facebook post | `src/lib/changelog-weeks.ts` |
+| Page and feed | `src/changelog/index.astro`, `src/changelog/rss.xml.ts` |
+| Write endpoint `POST /api/internal/changelog` (multipart: `entries` JSON, optional `image`), read endpoint, image route `GET /changelog/img/<hash>.webp` | `worker/changelog.ts` |
+| GitHub Actions OIDC check | `worker/github-oidc.ts` |
+
+**Write access.** Only a request with a valid GitHub Actions OIDC token passes: issuer `https://token.actions.githubusercontent.com`, audience `https://gohappli.com/changelog-ingest`, repository `gkantsios/happli-coo`, ref `refs/heads/main`, `job_workflow_ref` `gkantsios/happli-coo/.github/workflows/changelog-publish.yml@refs/heads/main`, GitHub-hosted runner, signature checked against GitHub's published keys. Anything else gets `401`. Images must be `image/webp`, a real WebP file, at most 1 MB.
+
+**Previews and tests** render with the checked-in fixtures (invented sample lines and a drawn sample image, never published): `CHANGELOG_ENABLED=true CHANGELOG_SOURCE=fixtures npm run dev` (or `build`). Fixtures refuse to run on Cloudflare's build servers.
+
+**Launch checklist (nothing here is created yet):**
+
+1. Create one Workers KV namespace and one R2 bucket named `happli-changelog-images` (Cloudflare dashboard, same account as the Worker).
+2. Add to `wrangler.jsonc`: `"kv_namespaces": [{ "binding": "CHANGELOG_KV", "id": "<namespace id>" }]` and `"r2_buckets": [{ "binding": "CHANGELOG_IMAGES", "bucket_name": "happli-changelog-images" }]`. They are not declared today because a binding to a resource that does not exist would fail every deploy.
+3. Set the Worker var `CHANGELOG_ENABLED` to `"true"` in `wrangler.jsonc` and add a **Build** variable `CHANGELOG_ENABLED=true` (Settings → Build → Variables).
+4. Add a Cloudflare deploy hook for the happli-coo Action to call after it writes.
+

@@ -1,0 +1,4 @@
+{
+  "$comment": "The reviewed removal list: ids of entries to leave off the page and the RSS feed, whether they came from the backfill or the Worker's storage. Add an id here in a pull request, and the next build drops the entry.",
+  "ids": []
+}

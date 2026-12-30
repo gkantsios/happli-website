@@ -11,8 +11,10 @@
     "binding": "ASSETS",
     // Unknown paths get dist/404.html with a 404 status.
     "not_found_handling": "404-page",
-    // Only API requests run the Worker script; every page is served straight from the assets.
-    "run_worker_first": ["/api/*"]
+    // Only API requests run the Worker script; every page is served straight from the assets. The one other
+    // path is the changelog's images (R2, worker/changelog.ts): while the changelog is off the Worker passes
+    // them straight on, so they get the site's own 404 page exactly as before.
+    "run_worker_first": ["/api/*", "/changelog/img/*"]
   },
   // Per-IP limit on waitlist sign-ups: 5 a minute.
   "ratelimits": [
@@ -28,8 +30,18 @@
     "KIT_WAITLIST_TAG_ID": "24908051",
     // TidyCal booking type "Happli Demo" and the Kit tag "Happli demo" (worker/demo-sync.ts).
     "TIDYCAL_BOOKING_TYPE_ID": "2132151",
-    "KIT_DEMO_TAG_ID": "24907991"
+    "KIT_DEMO_TAG_ID": "24907991",
+    // The public changelog's write and read endpoints and image route (worker/changelog.ts). Off: all of them
+    // answer as if they did not exist. Switched on at launch, together with the CHANGELOG_ENABLED build variable.
+    "CHANGELOG_ENABLED": "false"
   },
+  // The changelog's storage is NOT declared yet. A "kv_namespaces" entry needs a real namespace id and an
+  // "r2_buckets" entry needs an existing bucket, so declaring them before the resources exist would fail every
+  // deploy (or, on a new Wrangler, quietly create them). At launch, create the two resources in the Cloudflare
+  // dashboard (the README lists them), then add exactly:
+  //   "kv_namespaces": [{ "binding": "CHANGELOG_KV", "id": "<namespace id>" }],
+  //   "r2_buckets": [{ "binding": "CHANGELOG_IMAGES", "bucket_name": "happli-changelog-images" }],
+  // Until then the Worker treats a missing binding as "not configured" (503 on write and read, 404 for images).
   // Every 5 minutes: tag new Happli Demo bookings in Kit (the Worker's scheduled handler).
   "triggers": { "crons": ["*/5 * * * *"] }
   // Secrets (set with `npx wrangler secret put NAME` or in the dashboard, never in this file):

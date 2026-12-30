@@ -1,0 +1,4 @@
+{
+  "$comment": "The curated backfill: public changelog entries from before the automation, each {id, date, text, image?}, checked by Code Review and approved by the owner (changelog PR 4). Merged with the entries read from the Worker's storage; an entry here with the same id as a stored one is replaced by the stored one. Empty until then.",
+  "entries": []
+}
