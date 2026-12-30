@@ -8,6 +8,10 @@ export const OIDC_JWKS_URL = `${OIDC_ISSUER}/.well-known/jwks`;
 export const OIDC_AUDIENCE = 'https://gohappli.com/changelog-ingest';
 export const OIDC_REPOSITORY = 'gkantsios/happli-coo';
 export const OIDC_REPOSITORY_OWNER = 'gkantsios';
+// GitHub's numeric ids for the repository and its owner (GitHub sends them as strings). Pinned as well as the names, so a
+// repository later created under the same name, or a renamed or transferred one, cannot pass. Not secret.
+export const OIDC_REPOSITORY_ID = '1266532829';
+export const OIDC_REPOSITORY_OWNER_ID = '55145461';
 export const OIDC_REF = 'refs/heads/main';
 /** The workflow file (and ref) the token must come from: the `job_workflow_ref` claim, exactly. */
 export const OIDC_WORKFLOW_REF = 'gkantsios/happli-coo/.github/workflows/changelog-publish.yml@refs/heads/main';
@@ -17,6 +21,7 @@ const CLOCK_SKEW_SECONDS = 60;
 const MAX_TOKEN_AGE_SECONDS = 15 * 60;
 const JWKS_MAX_AGE_MS = 60 * 60 * 1000;
 const JWKS_MIN_REFETCH_MS = 60 * 1000;
+const JWKS_FETCH_TIMEOUT_MS = 5000;
 
 export type Claims = Record<string, unknown>;
 export type Verified = { ok: true; claims: Claims } | { ok: false; reason: string };
@@ -31,6 +36,8 @@ export function checkClaims(claims: Claims, nowSeconds: number): string | null {
   if (!(aud === OIDC_AUDIENCE || (Array.isArray(aud) && aud.length === 1 && aud[0] === OIDC_AUDIENCE))) return 'audience';
   if (claims.repository !== OIDC_REPOSITORY) return 'repository';
   if (claims.repository_owner !== OIDC_REPOSITORY_OWNER) return 'repository_owner';
+  if (claims.repository_id !== OIDC_REPOSITORY_ID) return 'repository_id';
+  if (claims.repository_owner_id !== OIDC_REPOSITORY_OWNER_ID) return 'repository_owner_id';
   if (claims.ref !== OIDC_REF || claims.ref_type !== 'branch') return 'ref';
   if (claims.job_workflow_ref !== OIDC_WORKFLOW_REF) return 'workflow';
   if (claims.runner_environment !== 'github-hosted') return 'runner';
@@ -105,7 +112,7 @@ export function githubKeyProvider(fetchJwks: () => Promise<Jwk[]>, now: () => nu
 }
 
 export async function fetchGithubJwks(): Promise<Jwk[]> {
-  const res = await fetch(OIDC_JWKS_URL, { headers: { accept: 'application/json' } });
+  const res = await fetch(OIDC_JWKS_URL, { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(JWKS_FETCH_TIMEOUT_MS) });
   if (!res.ok) throw new Error(`jwks ${res.status}`);
   const body = (await res.json()) as { keys?: Jwk[] };
   return Array.isArray(body.keys) ? body.keys : [];

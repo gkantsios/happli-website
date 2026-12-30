@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import worker from '../index.ts';
 import { ENTRIES_KEY, INGEST_PATH, handleChangelog, type ChangelogEnv, type KvLike, type R2Like } from '../changelog.ts';
-import { OIDC_AUDIENCE, OIDC_ISSUER, OIDC_REF, OIDC_REPOSITORY, OIDC_WORKFLOW_REF, type Claims } from '../github-oidc.ts';
+import { OIDC_AUDIENCE, OIDC_ISSUER, OIDC_REF, OIDC_REPOSITORY, OIDC_REPOSITORY_ID, OIDC_REPOSITORY_OWNER_ID, OIDC_WORKFLOW_REF, type Claims } from '../github-oidc.ts';
 
 const NOW = 1_800_000_000_000;
 const rsa = { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]) };
@@ -19,7 +19,7 @@ const b64url = (data: ArrayBuffer | string) => {
   return btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 };
 const claims = (): Claims => ({
-  iss: OIDC_ISSUER, aud: OIDC_AUDIENCE, repository: OIDC_REPOSITORY, repository_owner: 'gkantsios', ref: OIDC_REF, ref_type: 'branch',
+  iss: OIDC_ISSUER, aud: OIDC_AUDIENCE, repository: OIDC_REPOSITORY, repository_owner: 'gkantsios', repository_id: OIDC_REPOSITORY_ID, repository_owner_id: OIDC_REPOSITORY_OWNER_ID, ref: OIDC_REF, ref_type: 'branch',
   job_workflow_ref: OIDC_WORKFLOW_REF, runner_environment: 'github-hosted', iat: NOW / 1000 - 5, exp: NOW / 1000 + 300,
 });
 async function token(c: Claims = claims()) {
@@ -31,16 +31,18 @@ function fakeEnv(enabled = 'true') {
   const kv = new Map<string, string>();
   const r2 = new Map<string, { bytes: ArrayBuffer; options: unknown }>();
   const KV: KvLike = { get: async (k) => kv.get(k) ?? null, put: async (k, v) => void kv.set(k, v) };
+  const r2Calls: string[] = []; // which R2 methods ran, to prove HEAD never opens a body stream
   const R2: R2Like = {
     get: async (k) => {
+      r2Calls.push('get');
       const o = r2.get(k);
       return o ? { body: new Response(o.bytes).body!, size: o.bytes.byteLength } : null;
     },
-    head: async (k) => (r2.has(k) ? {} : null),
+    head: async (k) => (r2Calls.push('head'), r2.has(k) ? { size: r2.get(k)!.bytes.byteLength } : null),
     put: async (k, bytes, options) => void r2.set(k, { bytes, options }),
   };
   const env: ChangelogEnv = { CHANGELOG_ENABLED: enabled, CHANGELOG_KV: KV, CHANGELOG_IMAGES: R2 };
-  return { env, kv, r2 };
+  return { env, kv, r2, r2Calls };
 }
 
 // A tiny but real WebP container header: "RIFF" <size> "WEBP" plus filler.
@@ -88,7 +90,7 @@ test('write needs POST and a valid GitHub OIDC token; nothing is stored without 
     assert.equal(res.status, 401, String(auth));
     assert.deepEqual(await res.json(), { ok: false, code: 'unauthorized' });
   }
-  for (const bad of [{ repository: 'gkantsios/happli-website' }, { ref: 'refs/heads/feature' }, { aud: 'https://gohappli.com' }, { job_workflow_ref: 'gkantsios/happli-coo/.github/workflows/x.yml@refs/heads/main' }, { exp: NOW / 1000 - 600 }]) {
+  for (const bad of [{ repository: 'gkantsios/happli-website' }, { repository_id: '1' }, { repository_owner_id: '2' }, { ref: 'refs/heads/feature' }, { aud: 'https://gohappli.com' }, { job_workflow_ref: 'gkantsios/happli-coo/.github/workflows/x.yml@refs/heads/main' }, { exp: NOW / 1000 - 600 }]) {
     assert.equal((await ingest(env, [entry()], undefined, { auth: `Bearer ${await token({ ...claims(), ...bad })}` })).status, 401, JSON.stringify(bad));
   }
   assert.equal(kv.size, 0);
@@ -171,7 +173,7 @@ test('an entry can only point at the uploaded image or one already stored', asyn
 });
 
 test('images are served from R2 with long cache headers and an image content type only', async () => {
-  const { env } = fakeEnv();
+  const { env, r2Calls } = fakeEnv();
   const bytes = webp(120);
   const hash = sha(bytes);
   await ingest(env, [entry({ image: { src: `/changelog/img/${hash}.webp`, alt: 'Sample appointment screen with demo data', width: 800, height: 500 } })], { bytes });
@@ -186,9 +188,15 @@ test('images are served from R2 with long cache headers and an image content typ
 
   const cached = (await handleChangelog(new Request(`https://gohappli.com/changelog/img/${hash}.webp`, { headers: { 'if-none-match': `"${hash}"` } }), env))!;
   assert.equal(cached.status, 304);
+  r2Calls.length = 0;
   const head = (await handleChangelog(new Request(`https://gohappli.com/changelog/img/${hash}.webp`, { method: 'HEAD' }), env))!;
   assert.equal(head.status, 200);
   assert.equal(await head.text(), '');
+  assert.equal(head.headers.get('content-length'), '120');
+  assert.equal(head.headers.get('content-type'), 'image/webp');
+  assert.equal(head.headers.get('cache-control'), 'public, max-age=31536000, immutable');
+  assert.deepEqual(r2Calls, ['head'], 'HEAD uses head() only: get() would open a body stream that is never read');
+  assert.equal(await handleChangelog(new Request(`https://gohappli.com/changelog/img/${'c'.repeat(64)}.webp`, { method: 'HEAD' }), env), null);
 
   // not found, bad names and other methods
   assert.equal(await handleChangelog(new Request(`https://gohappli.com/changelog/img/${'c'.repeat(64)}.webp`), env), null);

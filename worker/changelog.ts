@@ -31,7 +31,8 @@ export interface R2ObjectLike {
 }
 export interface R2Like {
   get(key: string): Promise<R2ObjectLike | null>;
-  head(key: string): Promise<unknown | null>;
+  /** Metadata only: no body stream to open or cancel. */
+  head(key: string): Promise<{ size: number } | null>;
   put(key: string, value: ArrayBuffer, options: { httpMetadata: { contentType: string; cacheControl: string } }): Promise<unknown>;
 }
 export interface ChangelogEnv {
@@ -98,9 +99,14 @@ async function serveImage(request: Request, env: ChangelogEnv, hash: string): Pr
     'content-security-policy': "default-src 'none'; sandbox",
   };
   if (request.headers.get('if-none-match') === `"${hash}"`) return new Response(null, { status: 304, headers });
+  // HEAD reads the metadata only, so no R2 body stream is opened and left unread.
+  if (request.method === 'HEAD') {
+    const meta = await env.CHANGELOG_IMAGES.head(`img/${hash}.webp`);
+    return meta ? new Response(null, { headers: { ...headers, 'content-length': String(meta.size) } }) : null;
+  }
   const object = await env.CHANGELOG_IMAGES.get(`img/${hash}.webp`);
   if (!object) return null;
-  return new Response(request.method === 'HEAD' ? null : object.body, { headers: { ...headers, 'content-length': String(object.size) } });
+  return new Response(object.body, { headers: { ...headers, 'content-length': String(object.size) } });
 }
 
 /** The request body, or null if it is longer than max (stops reading as soon as it is). */

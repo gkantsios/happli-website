@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import vm from 'node:vm';
 
 const root = new URL('../../', import.meta.url).pathname;
 const FIXTURE_HASH = 'e678c23b67a1f19b5426352047b023503d12609604cae61e4ba7d3d107162d7b';
@@ -70,7 +71,7 @@ test('with the flag on and fixtures, /changelog/ is built, indexable and titled 
   assert.deepEqual(crumbs.itemListElement.map((i: { name: string; item: string }) => [i.name, i.item]), [['Home', 'https://gohappli.com/'], ["What's new", 'https://gohappli.com/changelog/']]);
 });
 
-test('weeks run newest first with their published count and one copy button each', () => {
+test('weeks run newest first with their published count; the copy tools are there but hidden by default', () => {
   const html = read(on, 'changelog/index.html');
   const weeks = [...html.matchAll(/<section class="week"[^>]*data-week-start="([^"]+)"[^>]*>([\s\S]*?)<\/section>/g)];
   assert.deepEqual(weeks.map((w) => w[1]), ['2026-12-28', '2026-12-21', '2026-12-14']);
@@ -78,27 +79,211 @@ test('weeks run newest first with their published count and one copy button each
   assert.match(counts[0], /^3 improvements shipped (this|that) week$/);
   assert.equal(counts[1], '2 improvements shipped that week');
   assert.equal(counts[2], '3 improvements shipped that week');
-  for (const w of weeks) assert.equal([...w[2].matchAll(/<button[^>]*data-copy-post=/g)].length, 1);
+  for (const w of weeks) {
+    // Default state: the wrapper and the button carry the hidden attribute in the HTML, so no visitor sees them
+    // unless the script reveals them (which it does only for ?share=1, tested below).
+    assert.equal([...w[2].matchAll(/<div class="copy"[^>]*\shidden[\s>]/g)].length, 1, 'the copy wrapper is hidden');
+    assert.match(w[2].match(/<button\b[^>]*>/)![0], /\shidden[\s>]/, 'the button is hidden');
+    assert.match(w[2], /<span class="copied" role="status" aria-live="polite"/, 'the live region is always rendered');
+  }
+  // each button's accessible name includes its week
+  const labels = [...html.matchAll(/aria-label="(Copy Facebook post for week of [^"]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(labels, ['Copy Facebook post for week of Dec 28, 2026', 'Copy Facebook post for week of Dec 21, 2026', 'Copy Facebook post for week of Dec 14, 2026']);
   assert.equal([...html.matchAll(/Copy Facebook post<\/button>/g)].length, 3);
 });
 
-test('the copy button holds the exact Facebook post for its week, newest entry first', () => {
+test('a hidden copy tool is display: none (the button style must not override hidden)', () => {
+  const css = [...read(on, 'changelog/index.html').matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n').replace(/\[data-astro-cid-[a-z0-9]+\]/g, '');
+  assert.match(css, /\.copy\[hidden\],\.copy \.btn\[hidden\]\{display:none\}/);
+  // long unbroken words wrap instead of widening the page; grid tracks may shrink
+  assert.match(css, /\.text[^{]*\{[^}]*overflow-wrap:anywhere/);
+  assert.match(css, /\.weeks[^{]*\{[^}]*grid-template-columns:minmax\(0,1fr\)/);
+  assert.match(css, /\.entries[^{]*\{[^}]*grid-template-columns:minmax\(0,1fr\)/);
+  // the live region is hidden visually when empty, never with display: none
+  assert.doesNotMatch(css, /\.copied:empty[^{]*\{[^}]*display:none/);
+});
+
+// ---- the page's own script, run against a small fake page (no browser needed) ----
+type FakeEl = {
+  hidden: boolean;
+  textContent: string;
+  attrs: Record<string, string>;
+  handlers: (() => void)[];
+  focused: number;
+  getAttribute(n: string): string | null;
+  addEventListener(type: string, fn: () => void): void;
+  focus(): void;
+  querySelector(sel: string): FakeEl | undefined;
+  kids: Record<string, FakeEl>;
+};
+const unescapeAttr = (v: string) => v.replace(/&#39;/g, "'").replace(/&#38;|&amp;/g, '&').replace(/&quot;|&#34;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>');
+function el(attrs: Record<string, string> = {}, hidden = false, textContent = ''): FakeEl {
+  const e: FakeEl = {
+    hidden,
+    textContent,
+    attrs,
+    handlers: [],
+    focused: 0,
+    kids: {},
+    getAttribute: (n) => (n in attrs ? attrs[n] : null),
+    addEventListener: (_t, fn) => void e.handlers.push(fn),
+    focus: () => void e.focused++,
+    querySelector: (sel) => e.kids[sel],
+  };
+  return e;
+}
+function runPage(html: string, opts: { search?: string; now?: string; clipboard?: 'ok' | 'reject' | 'none'; exec?: boolean } = {}) {
+  const attrsOf = (tag: string) => Object.fromEntries([...tag.matchAll(/\s([a-z-]+)="([^"]*)"/g)].map((m) => [m[1], unescapeAttr(m[2])]));
+  const weeks: FakeEl[] = [];
+  const boxes: { box: FakeEl; button: FakeEl; status: FakeEl }[] = [];
+  for (const m of html.matchAll(/<section class="week"([^>]*)>([\s\S]*?)<\/section>/g)) {
+    const week = el(attrsOf(m[1]));
+    const count = el(attrsOf(m[2].match(/<p class="count"[^>]*>/)![0]), false, text(m[2].match(/<p class="count"[^>]*>([\s\S]*?)<\/p>/)![1]));
+    week.kids['.count'] = count;
+    weeks.push(week);
+    const boxTag = m[2].match(/<div class="copy"[^>]*>/)![0];
+    const buttonTag = m[2].match(/<button\b[^>]*data-post-body[^>]*>/)![0];
+    const box = el({}, /\shidden[\s>]/.test(boxTag));
+    const button = el(attrsOf(buttonTag), /\shidden[\s>]/.test(buttonTag));
+    const status = el();
+    box.kids['[data-post-body]'] = button;
+    box.kids['.copied'] = status;
+    boxes.push({ box, button, status });
+  }
+  const script = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]).find((c) => c.includes('data-post-body'))!;
+  assert.ok(script, 'the page script is there');
+  const clipboardWrites: string[] = [];
+  const areas: { value: string; selection?: [number, number] }[] = [];
+  const timers: { id: number; cleared: boolean }[] = [];
+  const fixed = Date.parse(opts.now ?? '2026-12-30T17:00:00Z');
+  class FakeDate extends Date {
+    constructor(...args: ConstructorParameters<typeof Date> | []) {
+      if (args.length) super(...(args as [string]));
+      else super(fixed);
+    }
+  }
+  const sandbox = {
+    Intl,
+    Date: FakeDate,
+    Promise,
+    Number,
+    URLSearchParams,
+    Error,
+    location: { search: opts.search ?? '' },
+    navigator:
+      opts.clipboard === 'none'
+        ? {}
+        : { clipboard: { writeText: (t: string) => (opts.clipboard === 'reject' ? Promise.reject(new Error('denied')) : (clipboardWrites.push(t), Promise.resolve())) } },
+    setTimeout: (_fn: () => void) => {
+      const t = { id: timers.length + 1, cleared: false };
+      timers.push(t);
+      return t.id;
+    },
+    clearTimeout: (id: number) => {
+      const t = timers.find((x) => x.id === id);
+      if (t) t.cleared = true;
+    },
+    document: {
+      querySelectorAll: (sel: string) => (sel === '.week' ? weeks : sel === '.copy' ? boxes.map((b) => b.box) : []),
+      createElement: () => {
+        const area = { value: '', style: {} as Record<string, string>, setAttribute() {}, focus() {}, select() {}, setSelectionRange(a: number, b: number) { rec.selection = [a, b]; }, remove() {} };
+        const rec: { value: string; selection?: [number, number] } = { value: '' };
+        areas.push(rec);
+        return Object.defineProperty(area, 'value', { get: () => rec.value, set: (v: string) => (rec.value = v) });
+      },
+      body: { appendChild() {} },
+      execCommand: () => opts.exec !== false,
+    },
+  };
+  vm.runInNewContext(script, sandbox);
+  return { weeks, boxes, clipboardWrites, areas, timers };
+}
+const flush = () => new Promise((r) => setImmediate(r));
+
+test('by default (no ?share=1) the page script leaves the copy buttons hidden and attaches nothing', () => {
   const html = read(on, 'changelog/index.html');
-  const posts = [...html.matchAll(/data-copy-post="([^"]*)"/g)].map((m) => m[1].replace(/&#39;/g, "'").replace(/&#38;|&amp;/g, '&'));
+  for (const search of ['', '?share=0', '?share=true', '?share=1x', '?x=share=1', '?share=']) {
+    const { boxes } = runPage(html, { search });
+    for (const { box, button } of boxes) {
+      assert.equal(box.hidden, true, `wrapper hidden for "${search}"`);
+      assert.equal(button.hidden, true, `button hidden for "${search}"`);
+      assert.equal(button.handlers.length, 0);
+    }
+  }
+  // the "this week" wording still refreshes without share
+  const { weeks } = runPage(html, { now: '2026-12-30T17:00:00Z' });
+  assert.equal(weeks[0].kids['.count'].textContent, '3 improvements shipped this week');
+  assert.equal(weeks[1].kids['.count'].textContent, '2 improvements shipped that week');
+  const later = runPage(html, { now: '2027-01-05T17:00:00Z' });
+  assert.equal(later.weeks[0].kids['.count'].textContent, '3 improvements shipped that week');
+});
+
+test('with ?share=1 the script reveals every copy button, and only then', () => {
+  const html = read(on, 'changelog/index.html');
+  for (const search of ['?share=1', '?a=b&share=1']) {
+    const { boxes } = runPage(html, { search });
+    assert.equal(boxes.length, 3);
+    for (const { box, button } of boxes) {
+      assert.equal(box.hidden, false);
+      assert.equal(button.hidden, false);
+      assert.equal(button.handlers.length, 1);
+    }
+  }
+});
+
+test('a copied post says "this week" for the current week and "the week of <Monday>" for a past week', async () => {
+  const html = read(on, 'changelog/index.html');
+  const page = runPage(html, { search: '?share=1', now: '2026-12-30T17:00:00Z' });
+  page.boxes[0].button.handlers[0]();
+  page.boxes[1].button.handlers[0]();
+  await flush();
   assert.equal(
-    posts[0],
-    [
-      "Here's what's new in Happli this week:",
-      '- Book an appointment at a custom time that is not in the time list.',
-      '- See exact cents for taxes, tips, balances and refunds.',
-      '- Manage appointments more easily on phones, tablets and computers.',
-      "See everything we've shipped: https://gohappli.com/changelog/",
-    ].join('\n'),
+    page.clipboardWrites[0],
+    ["Here's what's new in Happli this week:", '- Book an appointment at a custom time that is not in the time list.', '- See exact cents for taxes, tips, balances and refunds.', '- Manage appointments more easily on phones, tablets and computers.', "See everything we've shipped: https://gohappli.com/changelog/"].join('\n'),
   );
-  assert.ok(posts[1].includes('- Review gift cards & packages in one place.'));
-  assert.ok(posts.every((p) => p.startsWith("Here's what's new in Happli this week:\n") && p.endsWith("\nSee everything we've shipped: https://gohappli.com/changelog/")));
-  assert.match(html, /navigator\.clipboard\.writeText/);
-  assert.doesNotMatch(html, /\sdata-copy-post="[^"]*"\s[^>]*onclick/);
+  assert.equal(page.clipboardWrites[1].split('\n')[0], "Here's what's new in Happli the week of Dec 21:");
+  assert.ok(page.clipboardWrites[1].includes('- Review gift cards & packages in one place.'));
+  assert.equal(page.boxes[0].status.textContent, 'Copied. Paste it into Facebook.');
+  // a week later the same page describes the old current week by its date
+  const next = runPage(html, { search: '?share=1', now: '2027-01-05T17:00:00Z' });
+  next.boxes[0].button.handlers[0]();
+  await flush();
+  assert.equal(next.clipboardWrites[0].split('\n')[0], "Here's what's new in Happli the week of Dec 28:");
+});
+
+test('if the clipboard API rejects the script tries the textarea fallback before reporting failure', async () => {
+  const html = read(on, 'changelog/index.html');
+  const ok = runPage(html, { search: '?share=1', clipboard: 'reject', exec: true });
+  ok.boxes[0].button.handlers[0]();
+  await flush();
+  assert.equal(ok.areas.length, 1, 'the fallback ran');
+  assert.ok(ok.areas[0].value.startsWith("Here's what's new in Happli this week:\n"));
+  assert.deepEqual(ok.areas[0].selection, [0, ok.areas[0].value.length], 'setSelectionRange for older iOS');
+  assert.equal(ok.boxes[0].button.focused, 1, 'focus returns to the button');
+  assert.equal(ok.boxes[0].status.textContent, 'Copied. Paste it into Facebook.');
+
+  const none = runPage(html, { search: '?share=1', clipboard: 'none', exec: true });
+  none.boxes[0].button.handlers[0]();
+  await flush();
+  assert.equal(none.boxes[0].status.textContent, 'Copied. Paste it into Facebook.');
+
+  const bad = runPage(html, { search: '?share=1', clipboard: 'reject', exec: false });
+  bad.boxes[0].button.handlers[0]();
+  await flush();
+  assert.equal(bad.boxes[0].status.textContent, 'Could not copy on this device.');
+  assert.doesNotMatch(bad.boxes[0].status.textContent, /select/i, 'it does not tell people to select text that is not on the page');
+});
+
+test('pressing a copy button again clears the earlier message timer', async () => {
+  const page = runPage(read(on, 'changelog/index.html'), { search: '?share=1' });
+  const click = page.boxes[0].button.handlers[0];
+  click();
+  await flush();
+  click();
+  await flush();
+  assert.equal(page.timers.length, 2);
+  assert.equal(page.timers[0].cleared, true);
+  assert.equal(page.timers[1].cleared, false);
 });
 
 test('text is escaped and the one image is lazy, sized, has alt text and comes from our own path', () => {

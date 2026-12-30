@@ -1,7 +1,7 @@
 // Weeks (Monday to Sunday, New York time) and the Facebook post, from src/lib/changelog-weeks.ts. Run with `npm test`.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { countText, etDay, facebookPost, groupByWeek, weekStart } from '../../src/lib/changelog-weeks.ts';
+import { countText, etDay, facebookPost, groupByWeek, postHead, weekStart } from '../../src/lib/changelog-weeks.ts';
 import type { ChangelogEntry } from '../../src/lib/changelog-entry.ts';
 
 const e = (id: string, date: string, text = `Entry number ${id} is now live.`): ChangelogEntry => ({ id, date, text });
@@ -49,9 +49,9 @@ test('the count says "this week" for the current week and counts every entry', (
 });
 
 test('the Facebook post has exactly the agreed format', () => {
-  const post = facebookPost([e('a0000001', '2026-12-30', 'Book at a custom time.'), e('a0000002', '2026-12-29', "See exact cents for taxes and tips.")]);
+  const entries = [e('a0000001', '2026-12-30', 'Book at a custom time.'), e('a0000002', '2026-12-29', 'See exact cents for taxes and tips.')];
   assert.equal(
-    post,
+    facebookPost(entries, '2026-12-28', true),
     [
       "Here's what's new in Happli this week:",
       '- Book at a custom time.',
@@ -59,4 +59,11 @@ test('the Facebook post has exactly the agreed format', () => {
       "See everything we've shipped: https://gohappli.com/changelog/",
     ].join('\n'),
   );
+});
+
+test('a past week names its Monday instead of saying "this week"', () => {
+  assert.equal(postHead('2026-12-21', false), "Here's what's new in Happli the week of Dec 21:");
+  assert.equal(postHead('2027-01-04', false), "Here's what's new in Happli the week of Jan 4:");
+  assert.equal(postHead('2026-12-28', true), "Here's what's new in Happli this week:");
+  assert.equal(facebookPost([e('a0000001', '2026-12-22', 'Book at a custom time.')], '2026-12-21', false).split('\n')[0], "Here's what's new in Happli the week of Dec 21:");
 });

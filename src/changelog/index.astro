@@ -6,7 +6,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import PageIntro from '../components/sections/PageIntro.astro';
 import { breadcrumbs } from '../lib/jsonld';
 import { getChangelog } from '../lib/changelog';
-import { countText, etDay, facebookPost, formatDayShort, groupByWeek, weekStart } from '../lib/changelog-weeks';
+import { countText, etDay, formatDay, formatDayShort, groupByWeek, postBody, postHead, weekStart } from '../lib/changelog-weeks';
 
 const { entries } = await getChangelog();
 const weeks = groupByWeek(entries);
@@ -37,9 +37,20 @@ const description = 'The improvements we ship to Happli every week, from booking
                 <h2 id={`week-${week.start}`}>{week.label}</h2>
                 <p class="count" data-count={week.entries.length}>{countText(week.entries.length, week.start === thisWeek)}</p>
               </div>
-              <div class="copy">
-                {/* Shown by the script below; without JavaScript there is nothing to copy with. */}
-                <button type="button" class="btn btn-ghost" data-copy-post={facebookPost(week.entries)} hidden>
+              {/* The owner's sharing tool, not for visitors: hidden unless the URL has ?share=1 (the script below reveals it).
+                  The week's post is built from these attributes when the button is pressed: its first line says "this
+                  week" only for the current week. */}
+              <div class="copy" hidden>
+                <button
+                  type="button"
+                  class="btn btn-ghost"
+                  hidden
+                  aria-label={`Copy Facebook post for week of ${formatDay(week.start)}`}
+                  data-week-start={week.start}
+                  data-post-head-now={postHead(week.start, true)}
+                  data-post-head-past={postHead(week.start, false)}
+                  data-post-body={postBody(week.entries)}
+                >
                   Copy Facebook post
                 </button>
                 <span class="copied" role="status" aria-live="polite"></span>
@@ -63,7 +74,7 @@ const description = 'The improvements we ship to Happli every week, from booking
       }
     </div>
   </div>
-  {/* Copy button and "this week" wording. No template literals or block comments: scripts/trim-inline-scripts.mjs refuses them. */}
+  {/* "This week" wording, and the copy buttons (only with ?share=1). No template literals or block comments: scripts/trim-inline-scripts.mjs refuses them. */}
   <script is:inline>
     (function () {
       var week = function () {
@@ -72,9 +83,10 @@ const description = 'The improvements we ship to Happli every week, from booking
         d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
         return d.toISOString().slice(0, 10);
       };
+      var now = null;
       // A page built last week still says "this week" only for the week it is read in.
       try {
-        var now = week();
+        now = week();
         document.querySelectorAll('.week').forEach(function (section) {
           var count = section.querySelector('.count');
           var n = Number(count.getAttribute('data-count'));
@@ -82,31 +94,53 @@ const description = 'The improvements we ship to Happli every week, from booking
         });
       } catch (e) {}
 
-      var copyText = function (text) {
-        if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(text);
-        return new Promise(function (resolve, reject) {
-          var area = document.createElement('textarea');
-          area.value = text;
-          area.setAttribute('readonly', '');
-          area.style.position = 'fixed';
-          area.style.opacity = '0';
-          document.body.appendChild(area);
-          area.select();
-          var ok = false;
-          try { ok = document.execCommand('copy'); } catch (e) {}
-          area.remove();
-          ok ? resolve() : reject(new Error('copy failed'));
-        });
+      // The copy buttons are the owner's tool: they appear only on /changelog/?share=1.
+      var share = false;
+      try { share = new URLSearchParams(location.search).get('share') === '1'; } catch (e) {}
+      if (!share) return;
+
+      var fallbackCopy = function (text, button) {
+        var area = document.createElement('textarea');
+        area.value = text;
+        area.setAttribute('readonly', '');
+        area.style.position = 'fixed';
+        area.style.opacity = '0';
+        document.body.appendChild(area);
+        area.focus();
+        area.select();
+        try { area.setSelectionRange(0, text.length); } catch (e) {}
+        var ok = false;
+        try { ok = document.execCommand('copy'); } catch (e) {}
+        area.remove();
+        button.focus();
+        return ok;
       };
-      document.querySelectorAll('[data-copy-post]').forEach(function (button) {
+      var copyText = function (text, button) {
+        var viaFallback = function () {
+          return fallbackCopy(text, button) ? Promise.resolve() : Promise.reject(new Error('copy failed'));
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(text).catch(viaFallback);
+        return viaFallback();
+      };
+
+      document.querySelectorAll('.copy').forEach(function (box) {
+        box.hidden = false;
+        var button = box.querySelector('[data-post-body]');
+        var status = box.querySelector('.copied');
+        var timer = null;
         button.hidden = false;
         button.addEventListener('click', function () {
-          var status = button.parentNode.querySelector('.copied');
-          copyText(button.getAttribute('data-copy-post')).then(
-            function () { status.textContent = 'Copied. Paste it into Facebook.'; },
-            function () { status.textContent = 'Could not copy. Select the text and copy it by hand.'; }
+          var head = button.getAttribute(button.getAttribute('data-week-start') === now ? 'data-post-head-now' : 'data-post-head-past');
+          var text = head + '\n' + button.getAttribute('data-post-body');
+          var show = function (message) {
+            status.textContent = message;
+            clearTimeout(timer);
+            timer = setTimeout(function () { status.textContent = ''; }, 4000);
+          };
+          copyText(text, button).then(
+            function () { show('Copied. Paste it into Facebook.'); },
+            function () { show('Could not copy on this device.'); }
           );
-          setTimeout(function () { status.textContent = ''; }, 4000);
         });
       });
     })();
@@ -119,6 +153,7 @@ const description = 'The improvements we ship to Happli every week, from booking
   .weeks {
     margin-top: var(--space-block);
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 28px;
     max-width: 820px;
   }
@@ -149,18 +184,30 @@ const description = 'The improvements we ship to Happli every week, from booking
     align-items: center;
     gap: 8px 12px;
   }
+  /* .btn sets display, which would override the hidden attribute: hidden copy controls must be display: none. */
+  .copy[hidden],
+  .copy .btn[hidden] {
+    display: none;
+  }
   .copied {
     font-size: 14px;
     color: var(--sage-ink);
   }
+  /* The live region stays rendered (so the first message is announced) but takes no room while it is empty. */
   .copied:empty {
-    display: none;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
   .entries {
     list-style: none;
     margin: 20px 0 0;
     padding: 0;
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 14px;
   }
   .entry {
@@ -183,6 +230,7 @@ const description = 'The improvements we ship to Happli every week, from booking
     font-size: 17px;
     line-height: 1.5;
     color: var(--ink);
+    overflow-wrap: anywhere;
   }
   figure {
     margin: 16px 0 0;

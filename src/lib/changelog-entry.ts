@@ -4,7 +4,7 @@
 //
 // The text rules are a minimal port of the allowlist in happli-coo (src/lib/changelog/filter.ts, `sanitize`): plain
 // ASCII, one sentence of at most 160 characters, no URL, email, phone number or markup. An entry that fails is
-// rejected, never edited. This is a second line of defence: the real gate is that filter plus Code Review.
+// rejected, never edited. This is a second line of defense: the real gate is that filter plus Code Review.
 
 export const MAX_TEXT_LENGTH = 160;
 export const MAX_IMAGE_BYTES = 1024 * 1024; // 1 MB
