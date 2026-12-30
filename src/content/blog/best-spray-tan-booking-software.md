@@ -2,6 +2,7 @@
 title: 'Best spray tan booking software in 2026 (priced and compared)'
 description: 'Six booking apps for spray tan studios and mobile artists, with prices from each vendor, who each one fits, and what to check before you switch.'
 pubDate: 2026-12-29T12:00:00-05:00
+updatedDate: 2026-12-30T12:00:00-05:00
 author: grant
 tags: ['spray tan', 'booking software', 'comparison']
 faq:
@@ -91,7 +92,7 @@ A cancellation on a busy Saturday leaves an empty slot. A waitlist that matches 
 
 **Best for:** a studio that wants a lot in one subscription: online booking, a free Vagaro Marketplace listing, customer waitlist options, and memberships, packages and gift certificates.[^vagaro] Vagaro has a page for [tanning salons](https://www.vagaro.com/pro/tanning-salon-software) that mentions deposits and no-show protection (checked Dec 29, 2026).
 
-**Watch out for:** add-ons. Automatic card capture or deposits come with the Online Shopping Cart at $10/month, and text marketing starts at $20/month.[^vagaro] See [Happli vs Vagaro](/compare/vagaro/) for a side-by-side.
+**Watch out for:** add-ons. Automatic card capture or deposits come with the Online Shopping Cart at $10/month, and text marketing starts at $20/month.[^vagaro] See [Happli vs Vagaro](/compare/vagaro/) for a side-by-side, or, if you're on Vagaro now and thinking of moving, our [Vagaro alternatives](/blog/vagaro-alternatives/) guide.
 
 ### GlossGenius (polished tools for solo beauty pros)
 

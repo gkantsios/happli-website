@@ -6,7 +6,7 @@ Since December 29, 2026, `/seo` runs a daily ship loop on gohappli.com: measure,
 
 | File | What it is |
 |---|---|
-| `GUARDRAILS.md` | The rules every `/seo` run follows: $0 paid data, AI-answer tracking on Grant's subscriptions only, the daily ship loop (branch, PR, squash-merge once CI passes, Grant reviews after it's live), the banned competitor, sourced and dated competitor claims, never noindex |
+| `GUARDRAILS.md` | The rules every `/seo` run follows: $0 paid data, AI-answer tracking on Grant's subscriptions only, the daily ship loop (branch, PR, squash-merge once CI passes, Grant reviews after it's live), the banned competitor, sourced and dated competitor claims, never noindex, and the sitemap `lastmod` map (`src/config/sitemap-lastmod.json`) that every content change updates |
 | `daily-log.md` | One entry per daily run: what shipped, the PR, what was checked live, what's next |
 | `config.json` | The skill's settings for gohappli.com (stack, competitors, priority pages, guardrails) |
 | `truth-checks.json` | Claims checked by `scripts/truth_check.py`, including the banned-competitor rule |

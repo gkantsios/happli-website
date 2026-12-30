@@ -18,6 +18,7 @@ These rules come from the site owner (Grant; updated December 29, 2026) and win 
 4. **One competitor is banned.** It is the brand matched, case-insensitively, by the pattern `my\s*sun\s*less`; it is identified only by that pattern so a repo-wide search for its name stays empty. Never name, compare against or mention it anywhere: no comparison or alternatives page, keyword, brief, roadmap row, table cell, alt text, competitor entry, answer-engine prompt or run record. Keep it out of `config.competitors`. `.seo/truth-checks.json` fails any content that matches the pattern.
 5. **Every competitor claim carries a source link and a check date.** Each price or feature claim about another company on a published page links to that company's own page and says when it was checked.
 6. **Never noindex.** Never add `noindex` or `nofollow` to a page, header or link, and never drop a public page from the sitemap to hide it. The pages that already carry noindex (`/compare-v2/`, `/thanks/`, the 404 page, sections switched off in `src/config/site.ts`) stay as Grant set them.
+7. **Sitemap `lastmod` comes from `src/config/sitemap-lastmod.json` only.** Route → the America/New_York day of the page's last real content change; no git dates, no fallback. Whenever a page's visible content changes or a new page is published, update its entry in the same PR (a new article also moves `/blog/` or `/compare/`), and keep a blog or compare article's `updatedDate` (or `pubDate`) on the same day. Metadata-only changes (analytics attributes, structured data alone, CSS) don't move it. The build fails if a sitemap URL is missing from the map.
 
 Where a reference below says a human pushes, opens the PR, merges or picks at the checkpoint, on this repo the daily loop does it within these rules. Interactive `/seo` runs still stop at the checkpoint for the person's choice.
 
@@ -25,7 +26,7 @@ Where a reference below says a human pushes, opens the PR, merges or picks at th
 
 1. **Measure.** Search Console, the health diff, the truth check, and index checks on recently shipped URLs. Once a week, the AI-answer panel on Grant's ChatGPT (Codex CLI) and Claude (claude.ai) subscriptions.
 2. **Pick the next fixes in priority order.** The fixed overrides first (reachability and index regressions, truth contradictions, user-facing harm), then the rubric. Don't stop at the checkpoint: take the top candidates that fit one reviewable PR, and file anything that needs Grant in `needs-you.md`.
-3. **Branch and PR.** Implement on a `growth/` branch; run `npm run build`, `npm run check`, `npm test` and `truth_check.py`; open one PR that lists every change.
+3. **Branch and PR.** Implement on a `growth/` branch; update `src/config/sitemap-lastmod.json` for every changed or new page (guardrail 7); run `npm run build`, `npm run check`, `npm test` and `truth_check.py`; open one PR that lists every change.
 4. **CI green, then squash-merge.** Wait for Workers Builds to pass, then squash-merge. Red CI: fix it on the branch or close the PR. Never merge red.
 5. **Verify the live pages.** Each changed URL returns 200, shows the change, has no `noindex`, and is in the sitemap with a current `lastmod`.
 6. **Append to `.seo/daily-log.md`.** Date, what shipped, the PR number, what was verified live, what's left for tomorrow.

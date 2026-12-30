@@ -2,6 +2,41 @@
 
 One entry per daily `/seo` run, newest first. Each entry says what shipped, the PR, what was checked on the live site after the merge, and what's left for the next run. The loop and its rules are in `GUARDRAILS.md`.
 
+## 2026-12-30: daily batch 2
+
+Branch: `growth/daily-batch-2`
+PR: (filled after opening)
+
+**Shipped**
+
+1. **Sitemap lastmod from a checked-in date map (repair).** Cloudflare Workers Builds clones shallowly, so yesterday's git-based `lastmod` would have dated every unchanged static page Dec 29. `<lastmod>` now comes only from `src/config/sitemap-lastmod.json` (route → America/New_York day of the last real content change). No git calls and no fallback date. The build fails if a sitemap URL has no entry, an entry has no sitemap URL, a date is in the future, an article's date differs from its frontmatter, or a hub is older than its newest article (`src/lib/sitemap-lastmod.mjs`, `sitemapLastmodCheck` in `astro.config.mjs`). Seeded from the full git history:
+   - Metadata-only commits don't count: 02ff27f (Umami attributes), 5f646ef (G2 structured data), 7f789e8 (compare-v2 layout plumbing) and 3457b7e (Umami host).
+   - Legal pages use their `src/legal/*.html` history: /privacy/ and /cookies/ 2026-12-11, /terms/ and /security/ 2026-11-23, the other four 2026-11-05.
+   - Yesterday's internal links (edb1d82) added visible paragraphs, so they count as content changes. That puts /, /features/, /pricing/, /spray-tan-studio-software/, /compare/glossgenius/, /compare/mangomint/ and both older blog posts at 2026-12-29. Their frontmatter `updatedDate` now says the same.
+   - /roadmap/ 2026-11-13; /help/, /phone/ and /signup/ 2026-11-05.
+   - `.github/workflows/indexnow.yml` now computes `--changed-since` in America/New_York to match.
+   - Rule 7 in `GUARDRAILS.md` and the SKILL.md guardrails: update the map with every content change or new page.
+2. **New page: Vagaro alternatives.** `/blog/vagaro-alternatives/`, by the Happli team, for beauty and spray tan studios already on Vagaro. It covers what you pay Vagaro for, five good reasons to stay, five alternatives (Square Appointments, Fresha, GlossGenius, Mangomint, Happli) compared with Vagaro, where Happli isn't the best fit, and how to switch. Vendor prices checked Dec 30, 2026 on each vendor's pricing page; Happli prices from the live /pricing/. Visible FAQ and FAQPage schema.
+3. **Internal links** to the new page from /compare/, /compare/vagaro/, /compare/vagaro-vs-square/ and /blog/best-spray-tan-booking-software/. Each of these, the /blog/ hub and the new page are dated 2026-12-30.
+
+**Verified before the PR**
+
+`npm run build`, `npm run check`, `npm test`, the truth check, and `node scripts/indexnow-ping.mjs --dry-run`. Also checked: all 26 URLs in `dist/sitemap-0.xml` carry the map's date, removing the new page's map entry fails the build, and the new page is built with a self canonical, FAQPage schema, `data-umami-event` on the demo link and no noindex.
+
+**Live check after the merge (to do)**
+
+- `/blog/vagaro-alternatives/` returns 200, has no noindex, and is in the live sitemap with `lastmod` 2026-12-30.
+- The live sitemap shows the seeded dates, e.g. /privacy/ 2026-12-11 and /help/ 2026-11-05, not Dec 29 everywhere.
+- The Workers Builds log has the `[sitemap-lastmod-check]` line with 26 URLs.
+- The IndexNow workflow run returned 200 or 202 (received, not indexed).
+
+**Next**
+
+- GlossGenius alternatives page.
+- Decide whether `vagaro alternatives for beauty studios` in `keyword-map.csv` should move from /compare/vagaro/ to the new page, so the two don't compete.
+- Check index state for `/blog/vagaro-alternatives/` around 2027-01-02.
+- The /compare/ hub price table and the three Happli-vs pages still carry Oct 21, 2026 competitor checks; refresh them on a later run.
+
 ## 2026-12-29: daily batch 1
 
 Branch: `growth/daily-batch-1`

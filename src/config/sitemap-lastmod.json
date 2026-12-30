@@ -1,0 +1,31 @@
+{
+  "$comment": "Sitemap <lastmod> for every URL in the sitemap: the America/New_York calendar date of the page's last real content change (YYYY-MM-DD). Update the page's entry in the same change whenever its visible content changes, add one for every new page, and move a hub (/blog/, /compare/) forward when an article is added to it. Ignore changes that don't show on the page (analytics attributes, structured data only, CSS). Blog and compare articles must match their frontmatter updatedDate (or pubDate). The build fails if a sitemap URL is missing here, an entry has no sitemap URL, or an article disagrees with its frontmatter. Rules: .seo/GUARDRAILS.md and src/lib/sitemap-lastmod.mjs.",
+  "pages": {
+    "/": "2026-12-29",
+    "/acceptable-use/": "2026-11-05",
+    "/blog/": "2026-12-30",
+    "/blog/best-spray-tan-booking-software/": "2026-12-30",
+    "/blog/get-your-studio-recommended-in-chatgpt/": "2026-12-29",
+    "/blog/how-to-reduce-no-shows-with-deposits/": "2026-12-29",
+    "/blog/vagaro-alternatives/": "2026-12-30",
+    "/compare/": "2026-12-30",
+    "/compare/glossgenius/": "2026-12-29",
+    "/compare/mangomint/": "2026-12-29",
+    "/compare/vagaro-vs-square/": "2026-12-30",
+    "/compare/vagaro/": "2026-12-30",
+    "/cookies/": "2026-12-11",
+    "/dpa/": "2026-11-05",
+    "/features/": "2026-12-29",
+    "/help/": "2026-11-05",
+    "/phone/": "2026-11-05",
+    "/pricing/": "2026-12-29",
+    "/privacy/": "2026-12-11",
+    "/refunds/": "2026-11-05",
+    "/roadmap/": "2026-11-13",
+    "/security/": "2026-11-23",
+    "/signup/": "2026-11-05",
+    "/sms-terms/": "2026-11-05",
+    "/spray-tan-studio-software/": "2026-12-29",
+    "/terms/": "2026-11-23"
+  }
+}
