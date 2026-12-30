@@ -113,6 +113,7 @@ todo: ['A claim to verify']         # optional, compare pages: never rendered
 ```
 
 3. Write the post in Markdown below the frontmatter.
+4. When you publish it (`draft: false`), add its URL to `src/config/sitemap-lastmod.json` with the same day as its `pubDate`, and move the hub (`/blog/` or `/compare/`) to that day too. When you change a published post's content later, set `updatedDate` and its map entry to the same day. The build fails if they're missing or disagree.
 
 **Drafts:** `draft: true` posts show in `npm run dev` (with a "Draft preview" badge) so you can review them. They are left out of the production build, the sitemap and the RSS feed. Set `draft: false` to publish.
 
@@ -139,7 +140,7 @@ Clicks are tracked too, by default, when an element has `data-umami-event` (plus
 
 ## SEO
 
-- `@astrojs/sitemap` writes `sitemap-index.xml` on every build, and `public/robots.txt` points to it. Every URL gets a `<lastmod>` from `src/lib/sitemap-lastmod.mjs`: an article's `updatedDate` (or `pubDate`), a hub's newest article, or the last git commit that touched a page's source file. If git history is missing or shallow, the page gets the fixed `FALLBACK_DATE` in that file; the build log says which case applied.
+- `@astrojs/sitemap` writes `sitemap-index.xml` on every build, and `public/robots.txt` points to it. Every URL gets its `<lastmod>` from the checked-in map `src/config/sitemap-lastmod.json`: route → the America/New_York day of the page's last real content change. There are no git calls (Cloudflare Workers Builds clones shallowly) and no fallback date. Update a page's entry in the same change as its content, add one for every new page, and move `/blog/` or `/compare/` forward when an article is added. Changes that don't show on the page (analytics attributes, structured data alone, CSS) don't count. `src/lib/sitemap-lastmod.mjs` fails the build when a sitemap URL has no entry, an entry has no sitemap URL, a date is in the future, an article's date differs from its frontmatter `updatedDate` (or `pubDate`), or a hub is older than its newest article.
 - **IndexNow.** After every push to `main`, `.github/workflows/indexnow.yml` runs `scripts/indexnow-ping.mjs`. The script waits for the deploy, checks the key file `public/975a3ed7c3c69fc7ce07e95f6d1870a3.txt` is live at `https://gohappli.com/975a3ed7c3c69fc7ce07e95f6d1870a3.txt`, and then submits every sitemap URL to `api.indexnow.org` (Bing and others; Google doesn't use IndexNow). The key is public by design, so it isn't a secret. To check what would be sent: `node scripts/indexnow-ping.mjs --dry-run`. To submit only some URLs: `node scripts/indexnow-ping.mjs /pricing/ /blog/<slug>/`, or run the workflow by hand with its `urls` input. If you change the key, rename the file and update `KEY` in the script.
 - Every page sets a unique title and meta description, a canonical URL (on `https://gohappli.com`, with a trailing slash), and Open Graph and Twitter tags. The default share image is `public/og-default.png` (1200×630).
 - Every page has `Organization` and `WebSite` JSON-LD (added in `BaseLayout`). Home, /pricing/ and the niche page add `SoftwareApplication` with the Solo and Studio `offers`; any page that renders an FAQ gets `FAQPage`; other pages get `BreadcrumbList`.

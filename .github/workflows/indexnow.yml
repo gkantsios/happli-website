@@ -44,9 +44,10 @@ jobs:
           SINCE=""
           if [ "$EVENT" = "push" ]; then
             WAIT=240
-            # The previous commit's date (UTC), matching the sitemap's lastmod dates. Blank = whole sitemap.
+            # The previous commit's date in New York, matching the America/New_York dates in
+            # src/config/sitemap-lastmod.json. Blank = whole sitemap.
             if [ -n "$BEFORE" ] && [ "$BEFORE" != "0000000000000000000000000000000000000000" ]; then
-              SINCE=$(TZ=UTC git log -1 --date=format-local:%Y-%m-%d --format=%cd "$BEFORE" 2>/dev/null || true)
+              SINCE=$(TZ=America/New_York git log -1 --date=format-local:%Y-%m-%d --format=%cd "$BEFORE" 2>/dev/null || true)
             fi
           fi
           # URLS is split on spaces on purpose: one argument per URL.

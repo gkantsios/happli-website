@@ -2,7 +2,7 @@
 title: 'Happli vs GlossGenius for spray tan studios (2026)'
 description: 'How Happli and GlossGenius compare on price, booking, reminders, packages and payments for spray tan studios and beauty pros. Sourced and checked Oct 21, 2026.'
 pubDate: 2026-10-15
-updatedDate: 2026-10-21
+updatedDate: 2026-12-29
 author: 'Happli team'
 competitor: 'GlossGenius'
 tags: ['comparison', 'glossgenius']
