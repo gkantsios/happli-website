@@ -2,6 +2,36 @@
 
 One entry per daily `/seo` run, newest first. Each entry says what shipped, the PR, what was checked on the live site after the merge, and what's left for the next run. The loop and its rules are in `GUARDRAILS.md`.
 
+## 2026-12-31: daily batch 3
+
+Branch: `growth/daily-batch-3`
+PR: (filled after opening)
+
+**Shipped**
+
+1. **New page: GlossGenius alternatives.** `/blog/glossgenius-alternatives/`, by the Happli team, modeled on `/blog/vagaro-alternatives/`, for beauty and spray tan studios already on GlossGenius. It covers what you pay GlossGenius for, five good reasons to stay, five alternatives (Square Appointments, Fresha, Vagaro, Mangomint, Happli) compared with GlossGenius, where Happli isn't the best fit, and how to switch. Vendor prices checked Dec 31, 2026 on each vendor's pricing page (plus GlossGenius's Instant Payouts page); Happli prices from the live /pricing/. Visible FAQ and FAQPage schema.
+2. **/compare/glossgenius/ recheck (correct).** Checked against glossgenius.com/pricing and glossgenius.com/instant-payouts on Dec 31, 2026. Plan prices (Standard $28/$24, Gold $56/$48, Platinum $168/$148), the 14-day trial and the card rates (2.4% + 15¢ in person, 3.4% + $0.15 online, 2.9% + 30¢ invoices) are unchanged. Fixed:
+   - Extra locations: "the plan price at a 15% discount" → the explicit amounts the page now lists, $24/$48/$143 monthly ($20/$41/$126 annually), plus its note that locations share one time zone, tax rate, payout account and inventory.
+   - Payouts: "free same-day payouts Monday through Thursday, with instant payouts for an extra 1.8%" isn't on either page today. Now: free same-business-day payout transfers by default, and instant payouts in under a minute, up to $9,999 per payout. Neither page lists an instant payout fee, so the table no longer gives one.
+   - Platinum: "teams of 10 or more" → "established businesses of any size, with unlimited team members", the page's wording today.
+   - Rechecked claims cite a new Dec 31 footnote; claims not rechecked (online booking, reminders, marketing toolkit) keep the Oct 21, 2026 footnote, and the intro says which is which.
+3. **Internal links** to the new page from /compare/, /compare/glossgenius/ and /blog/best-spray-tan-booking-software/. Each of these, the /blog/ hub and the new page are dated 2026-12-31 in `src/config/sitemap-lastmod.json` (and in `updatedDate` for the two articles).
+
+**Verified before the PR**
+
+`npm run build`, `npm run check`, `npm test`, the truth check, and `node scripts/indexnow-ping.mjs --dry-run`.
+
+**Live check after the merge (to do)**
+
+- `/blog/glossgenius-alternatives/` returns 200, has no noindex, and is in the live sitemap with `lastmod` 2026-12-31.
+- `/compare/glossgenius/` shows the explicit extra-location prices and no 1.8% instant payout fee.
+
+**Next**
+
+- Decide whether `glossgenius alternative` in `keyword-map.csv` should move from /compare/glossgenius/ to the new page (same open question as Vagaro).
+- The /compare/ hub price table still carries Oct 21, 2026 checks for every competitor; today's GlossGenius plan prices match its row, but the date wasn't moved.
+- Check index state for `/blog/glossgenius-alternatives/` around 2027-01-03.
+
 ## 2026-12-30: daily batch 2
 
 Branch: `growth/daily-batch-2`

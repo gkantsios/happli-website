@@ -2,7 +2,7 @@
 title: 'Best spray tan booking software in 2026 (priced and compared)'
 description: 'Six booking apps for spray tan studios and mobile artists, with prices from each vendor, who each one fits, and what to check before you switch.'
 pubDate: 2026-12-29T12:00:00-05:00
-updatedDate: 2026-12-30T12:00:00-05:00
+updatedDate: 2026-12-31T12:00:00-05:00
 author: grant
 tags: ['spray tan', 'booking software', 'comparison']
 faq:
@@ -100,7 +100,7 @@ A cancellation on a busy Saturday leaves an empty slot. A waitlist that matches 
 
 **Best for:** a solo artist or a small studio that wants a low entry price with booking, deposits and no-show protection, appointment reminders, and memberships and packages on the Standard plan.[^gloss] GlossGenius has a [tanning salon page](https://glossgenius.com/customers/tanning-salon-software) too (checked Dec 29, 2026).
 
-**Watch out for:** which tier you need. The automatic waitlist, forms and waivers, and Reserve with Google start on Gold, so a studio that wants those should compare Gold, not Standard.[^gloss] See [Happli vs GlossGenius](/compare/glossgenius/).
+**Watch out for:** which tier you need. The automatic waitlist, forms and waivers, and Reserve with Google start on Gold, so a studio that wants those should compare Gold, not Standard.[^gloss] See [Happli vs GlossGenius](/compare/glossgenius/), or, if you're on GlossGenius now and thinking of moving, our [GlossGenius alternatives](/blog/glossgenius-alternatives/) guide.
 
 ### Happli (built for spray tan studios, with AI built in)
 
