@@ -48,7 +48,7 @@ test('the checked-in map passes every rule the build enforces', () => {
 
 test('lastmodFor reads the map and throws for a page that is not in it', () => {
   assert.equal(lastmodFor('https://gohappli.com/blog/vagaro-alternatives/'), '2026-12-30');
-  assert.equal(lastmodFor('https://gohappli.com/privacy/'), '2026-12-11');
+  assert.equal(lastmodFor('https://gohappli.com/privacy/'), '2026-12-31');
   assert.throws(() => lastmodFor('https://gohappli.com/no-such-page/'), new RegExp(MAP_FILE.replace(/[./]/g, '\\$&')));
 });
 
