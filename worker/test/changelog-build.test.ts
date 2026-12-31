@@ -41,13 +41,13 @@ const text = (s: string) => s.replace(/<[^>]*>/g, '').replace(/&#39;|&apos;/g, "
 
 // The real thing, as launch will run it: flag on, source "live", reading the Worker's entries (here a local stand-in that
 // has nothing stored yet) and the checked-in backfill, not the fixtures. Async, so the stand-in can answer while Astro builds.
-async function buildLiveWithBackfill(stored: unknown[] = []) {
+async function buildLiveWithBackfill(stored: unknown[] = [], buildDate = '2026-12-31') {
   const server = createServer((_req, res) => res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ entries: stored })));
   await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
   const port = (server.address() as { port: number }).port;
   mkdirSync(join(root, 'node_modules/.cache'), { recursive: true });
   const out = mkdtempSync(join(root, 'node_modules/.cache/happli-changelog-'));
-  const env: Record<string, string | undefined> = { ...process.env, CHANGELOG_ENABLED: 'true', CHANGELOG_DATA_URL: `http://127.0.0.1:${port}/api/changelog/entries` };
+  const env: Record<string, string | undefined> = { ...process.env, CHANGELOG_ENABLED: 'true', CHANGELOG_DATA_URL: `http://127.0.0.1:${port}/api/changelog/entries`, CHANGELOG_BUILD_DATE: buildDate };
   for (const name of ['CHANGELOG_SOURCE', 'WORKERS_CI', 'CF_PAGES']) delete env[name];
   try {
     await new Promise<void>((resolve, reject) => execFile(join(root, 'node_modules/.bin/astro'), ['build', '--outDir', out], { cwd: root, env }, (e) => (e ? reject(e) : resolve())));
@@ -569,4 +569,20 @@ test('the build stops, rather than ship a half-empty page, when the live entries
 test('fixtures are refused on a Cloudflare build', () => {
   const { failed } = build({ CHANGELOG_ENABLED: 'true', CHANGELOG_SOURCE: 'fixtures', WORKERS_CI: '1' }, true);
   assert.match(failed, /previews and tests only/);
+});
+
+test('the "New" tag is decided at build time: present through day 30 after the headline entry, gone after', async () => {
+  const tagged = (html: string) => [...html.matchAll(/<span class="new"[^>]*>New<\/span>/g)].length;
+  const on30 = await buildLiveWithBackfill([], '2027-01-15');
+  const off31 = await buildLiveWithBackfill([], '2027-01-16');
+  try {
+    assert.equal(tagged(read(on30, 'changelog/index.html')), 1);
+    const late = read(off31, 'changelog/index.html');
+    assert.equal(tagged(late), 0);
+    assert.match(late, /<li class="entry headline"/, 'the headline stays pinned and keeps its App Store button; only the tag is time-limited');
+    assert.match(late, /href="https:\/\/apps\.apple\.com\//);
+  } finally {
+    rmSync(on30, { recursive: true, force: true });
+    rmSync(off31, { recursive: true, force: true });
+  }
 });

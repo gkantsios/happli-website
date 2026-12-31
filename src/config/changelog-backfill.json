@@ -30,7 +30,7 @@
     {
       "id": "191d4e8eb579c62592e2d745b2c57153",
       "date": "2026-12-18",
-      "text": "You can now import clients who already agreed to your marketing emails or texts."
+      "text": "You can now import clients who already agreed to receive your marketing texts."
     },
     {
       "id": "cd6e69a0f18798af3cb076b1ac1468ba",
@@ -70,7 +70,7 @@
     {
       "id": "d897b303ba66e61e927df475dd9c8f33",
       "date": "2026-12-08",
-      "text": "Settings now has shortcuts to manage your links page and your Happli billing."
+      "text": "In the web version of Happli, Settings now has shortcuts to manage your links page and your Happli billing."
     },
     {
       "id": "ab0deeb9262c7d0e8bba1405a89615c4",
@@ -117,7 +117,7 @@
     {
       "id": "15068db9596ab2f64feae03fba2bd9c9",
       "date": "2026-11-25",
-      "text": "Clients can now choose email offers separately from texts when they book."
+      "text": "Clients can now choose whether to get your marketing emails when they book, and you can import clients who already agreed to get them."
     },
     {
       "id": "8ebebd7551bf79c4dfbbde530a41c5f0",
@@ -142,7 +142,7 @@
     {
       "id": "b9882a7e612e843ae2038bb53bfe055b",
       "date": "2026-11-13",
-      "text": "You can now ask to approve online bookings yourself, either for every booking or only for the services you choose."
+      "text": "You can now require your approval for online bookings, either for every booking or only for the services you choose."
     },
     {
       "id": "5426a3b2117d6cd2989c5d832521ebc3",
@@ -152,12 +152,12 @@
     {
       "id": "7b0c5fbc02731b166f045b6a7dd8629d",
       "date": "2026-11-10",
-      "text": "Your booking page now links to your texting terms and your privacy page."
+      "text": "Your booking page now links to Happli's texting terms and privacy policy."
     },
     {
       "id": "8854d28b978af2796ae36ac629a96e0e",
       "date": "2026-11-05",
-      "text": "You can now sell retail products at checkout, track the supplies your services use, and see product sales in a new Products report."
+      "text": "You can now sell retail products at checkout, track the supplies your services use and see product sales in a new Products report."
     },
     {
       "id": "720ded07dc80ba5561256cbe7465d734",

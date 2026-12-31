@@ -79,3 +79,16 @@ export const postBody = (entries: readonly ChangelogEntry[]) =>
 
 /** The text the owner pastes into the Facebook group. */
 export const facebookPost = (entries: readonly ChangelogEntry[], start: string, thisWeek: boolean) => `${postHead(start, thisWeek)}\n\n${postBody(entries)}`;
+
+/** The "New" tag on a headline entry shows for this many days after the entry's date. */
+export const NEW_TAG_DAYS = 30;
+
+/**
+ * True for a headline entry while `today` (the build's New York day, YYYY-MM-DD) is 0 to 30 days after the entry's New York day. The site rebuilds on
+ * every publish, so the tag is decided at build time and drops off at the first build after the window. Never true for an entry that is not a headline.
+ */
+export function showNewTag(entry: Pick<ChangelogEntry, 'date' | 'headline'>, today: string): boolean {
+  if (!entry.headline) return false;
+  const age = (utc(today).getTime() - utc(etDay(entry.date)).getTime()) / 86_400_000;
+  return age >= 0 && age <= NEW_TAG_DAYS;
+}

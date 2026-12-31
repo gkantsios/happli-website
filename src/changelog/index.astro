@@ -7,11 +7,13 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import PageIntro from '../components/sections/PageIntro.astro';
 import { breadcrumbs } from '../lib/jsonld';
 import { getChangelog } from '../lib/changelog';
-import { countText, etDay, formatDay, formatDayShort, groupByWeek, postBody, postHead, typographic, weekStart } from '../lib/changelog-weeks';
+import { countText, etDay, formatDay, formatDayShort, groupByWeek, postBody, postHead, showNewTag, typographic, weekStart } from '../lib/changelog-weeks';
 
 const { entries } = await getChangelog();
 const weeks = groupByWeek(entries);
 const thisWeek = weekStart(etDay(new Date()));
+// The "New" tag's clock: the build's New York day. CHANGELOG_BUILD_DATE (YYYY-MM-DD) only pins it for tests.
+const today = etDay(process.env.CHANGELOG_BUILD_DATE ?? new Date());
 
 const title = typographic("What's new | Happli");
 const description = 'The improvements we make to Happli, from booking and checkout to reminders and reports.';
@@ -62,7 +64,7 @@ const description = 'The improvements we make to Happli, from booking and checko
                 <li class:list={['entry', { headline: entry.headline }]} id={entry.id}>
                   <div class="meta">
                     <time class="when" datetime={entry.date}>{formatDayShort(etDay(entry.date))}</time>
-                    {entry.headline && <span class="new">New</span>}
+                    {showNewTag(entry, today) && <span class="new">New</span>}
                   </div>
                   <p class="text">{typographic(entry.text)}</p>
                   {entry.link && (
