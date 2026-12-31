@@ -2,7 +2,7 @@
 // Run with `npm test`.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { isIsoDate, parseEntries, parseEntry, textProblem } from '../../src/lib/changelog-entry.ts';
+import { hrefProblem, isIsoDate, parseEntries, parseEntry, parseLink, textProblem } from '../../src/lib/changelog-entry.ts';
 
 const HASH = 'a'.repeat(64);
 const good = { id: 'abc123ef', date: '2026-12-30T15:20:00Z', text: 'See exact cents for taxes, tips, balances and refunds.' };
@@ -98,4 +98,72 @@ test('a list of entries rejects duplicate ids, non-lists and too many', () => {
   assert.equal(parseEntries([good, good]).ok, false);
   assert.equal(parseEntries({}).ok, false);
   assert.equal(parseEntries([good, { ...good, id: 'abc124ef' }], 1).ok, false);
+});
+
+const APP_STORE = 'https://apps.apple.com/us/app/happli/id6839446516';
+
+test('a link is only for the backfill: every other validator call rejects it, and so does a headline mark', () => {
+  const withLink = { ...good, link: { label: 'App Store', href: APP_STORE } };
+  assert.equal(parseEntry(withLink).ok, false);
+  assert.equal(parseEntry({ ...good, headline: true }).ok, false);
+  assert.equal(parseEntries([withLink], 50).ok, false);
+  const ok = parseEntry({ ...withLink, headline: true }, { backfill: true });
+  assert.equal(ok.ok, true);
+  assert.equal(parseEntry({ ...good, headline: false }, { backfill: true }).ok, false, 'a headline is true or absent');
+  assert.equal(parseEntry({ ...good, headline: 'yes' }, { backfill: true }).ok, false);
+  assert.equal(parseEntry({ ...good, extra: 1 }, { backfill: true }).ok, false, 'other unknown fields still fail');
+});
+
+test('link allowlist: https on exactly apps.apple.com, nothing else', () => {
+  assert.equal(hrefProblem(APP_STORE), null);
+  assert.equal(hrefProblem('https://apps.apple.com/app/id6839446516'), null);
+  for (const bad of [
+    'http://apps.apple.com/us/app/happli/id6839446516', // not https
+    'https://apple.com/us/app/happli/id6839446516',
+    'https://itunes.apple.com/us/app/happli/id6839446516',
+    'https://www.apps.apple.com/us/app/happli/id6839446516',
+    'https://apps.apple.com.evil.example/us/app/happli/id6839446516',
+    'https://evil.example/apps.apple.com/us/app/happli/id6839446516',
+    'https://apps.apple.com@evil.example/us/app/happli/id6839446516',
+    'https://user:pass@apps.apple.com/us/app/happli/id6839446516',
+    'https://apps.apple.com:8443/us/app/happli/id6839446516',
+    'https://apps.apple.com/us/app/happli/id6839446516?x=1',
+    'https://apps.apple.com/us/app/happli/id6839446516#top',
+    'https://apps.apple.com/',
+    'https://apps.apple.com',
+    'https://APPS.APPLE.COM/us/app/happli/id6839446516',
+    ' https://apps.apple.com/us/app/happli/id6839446516',
+    'https://apps.apple.com/us/app/happli/id6839446516 ',
+    'https://apps.apple.com/us/app/happl\\i',
+    'javascript:alert(1)',
+    'data:text/html,hi',
+    '//apps.apple.com/us/app/happli/id6839446516',
+    '/changelog/',
+    'apps.apple.com/us/app/happli/id6839446516',
+    '',
+    42,
+    null,
+    undefined,
+  ]) assert.notEqual(hrefProblem(bad), null, String(bad));
+  assert.notEqual(hrefProblem(`https://apps.apple.com/${'a'.repeat(200)}`), null, 'too long');
+});
+
+test('a link has exactly a plain label and an href', () => {
+  assert.equal(parseLink({ label: 'App Store', href: APP_STORE }).ok, true);
+  for (const bad of [
+    { label: 'App Store' },
+    { href: APP_STORE },
+    { label: 'App Store', href: APP_STORE, target: '_blank' },
+    { label: '', href: APP_STORE },
+    { label: 'A', href: APP_STORE },
+    { label: ' App Store', href: APP_STORE },
+    { label: 'App  Store', href: APP_STORE },
+    { label: '<b>App Store</b>', href: APP_STORE },
+    { label: 'App Store!', href: APP_STORE },
+    { label: 'x'.repeat(31), href: APP_STORE },
+    { label: 'App Store', href: 'https://example.com/' },
+    'https://apps.apple.com/',
+    null,
+    [],
+  ]) assert.equal(parseLink(bad).ok, false, JSON.stringify(bad));
 });

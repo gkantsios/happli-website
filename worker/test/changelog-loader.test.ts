@@ -79,3 +79,16 @@ test('fixtures (previews and tests only) load without any network, and never on 
   // fixtures are ignored entirely while the flag is off
   assert.equal((await loadChangelog({ env: { CHANGELOG_SOURCE: 'fixtures' }, fetchImpl: noFetch })).enabled, false);
 });
+
+test('a link or headline in the checked-in backfill is allowed; the same in an entry read from the Worker fails the build', async () => {
+  const link = { label: 'App Store', href: 'https://apps.apple.com/us/app/happli/id6839446516' };
+  const fromBackfill = await loadChangelog({ env: on, fetchImpl: liveFetch([]).fn, backfill: { entries: [{ ...entry('bf000001', '2026-12-16'), link, headline: true }] } });
+  assert.deepEqual(fromBackfill.entries.map((x) => [x.id, x.link, x.headline]), [['bf000001', link, true]]);
+  const bad = { ...entry('live0001', '2026-12-30'), link };
+  await assert.rejects(loadChangelog({ env: on, fetchImpl: liveFetch([bad]).fn, backfill: { entries: [entry('bf000001', '2026-12-16')] } }), /\[changelog\].*unknown fields/);
+  await assert.rejects(loadChangelog({ env: on, fetchImpl: liveFetch([{ ...entry('live0001', '2026-12-30'), headline: true }]).fn, backfill: { entries: [entry('bf000001', '2026-12-16')] } }), /unknown fields/);
+  // a hostile link in the backfill file stops the build too
+  for (const href of ['http://apps.apple.com/us/app/happli/id6839446516', 'https://evil.example/us/app/happli/id6839446516']) {
+    await assert.rejects(loadChangelog({ env: on, fetchImpl: liveFetch([]).fn, backfill: { entries: [{ ...entry('bf000001', '2026-12-16'), link: { label: 'App Store', href } }] } }), /\[changelog\].*link href/);
+  }
+});

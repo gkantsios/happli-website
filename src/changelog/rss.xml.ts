@@ -18,13 +18,19 @@ export async function GET(context: APIContext) {
     site: base,
     items: entries.map((entry) => ({
       title: typographic(entry.text),
-      description: typographic(entry.text),
+      // A backfill entry's button, in words as well: "... App Store: https://apps.apple.com/...". The item's own link stays the page.
+      description: typographic(entry.link ? `${entry.text} ${entry.link.label}: ${entry.link.href}` : entry.text),
       pubDate: new Date(entry.date),
       link: `/changelog/#${entry.id}`,
-      // The screenshot, when there is one: our own copy, with its alt text and fixed size.
-      content: entry.image
-        ? `<p>${escape(typographic(entry.text))}</p><p><img src="${escape(new URL(entry.image.src, base).href)}" alt="${escape(typographic(entry.image.alt))}" width="${entry.image.width}" height="${entry.image.height}" loading="lazy"></p>`
-        : undefined,
+      // The screenshot and the button, when there are any: our own image copy with its alt text and fixed size.
+      content:
+        entry.image || entry.link
+          ? `<p>${escape(typographic(entry.text))}</p>` +
+            (entry.link ? `<p><a href="${escape(entry.link.href)}" rel="noopener">${escape(entry.link.label)}</a></p>` : '') +
+            (entry.image
+              ? `<p><img src="${escape(new URL(entry.image.src, base).href)}" alt="${escape(typographic(entry.image.alt))}" width="${entry.image.width}" height="${entry.image.height}" loading="lazy"></p>`
+              : '')
+          : undefined,
     })),
     // Links are /changelog/#<id>: no extra slash after the #.
     trailingSlash: false,

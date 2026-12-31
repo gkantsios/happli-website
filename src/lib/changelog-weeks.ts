@@ -53,7 +53,7 @@ export type Week = {
   entries: ChangelogEntry[];
 };
 
-/** Entries grouped by New York week, newest week first and newest entry first inside a week. */
+/** Entries grouped by New York week, newest week first and newest entry first inside a week (a headline entry first of all in its week). */
 export function groupByWeek(entries: readonly ChangelogEntry[]): Week[] {
   const weeks = new Map<string, ChangelogEntry[]>();
   for (const entry of [...entries].sort(byNewest)) {
@@ -63,7 +63,7 @@ export function groupByWeek(entries: readonly ChangelogEntry[]): Week[] {
   return [...weeks.entries()]
     .filter(([, list]) => list.length > 0) // a week with no entry is never shown (and never filled in between)
     .sort(([a], [b]) => (a < b ? 1 : a > b ? -1 : 0))
-    .map(([start, list]) => ({ start, label: `Week of ${formatDay(start)}`, entries: list }));
+    .map(([start, list]) => ({ start, label: `Week of ${formatDay(start)}`, entries: [...list].sort((a, b) => Number(!!b.headline) - Number(!!a.headline)) })); // stable: the rest stays newest first
 }
 
 /** "1 improvement this week" / "4 improvements that week". `thisWeek` is true for the current week. */

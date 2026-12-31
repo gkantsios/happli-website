@@ -1,5 +1,5 @@
 {
-  "$comment": "The curated backfill: public changelog entries from before the automation, each {id, date, text, image?}, checked by Code Review and approved by the owner (changelog PR 4). Merged with the entries read from the Worker's storage; an entry here with the same id as a stored one is replaced by the stored one. Dates are the New York merge day of the change (a stand-in for the production day). Ids are the first 32 hex of SHA-256('happli-changelog:backfill:v1:' + a short topic key), never the live job's scheme. Images live in src/config/changelog-backfill-images/<sha256>.webp and are served at /changelog/img/<sha256>.webp by the build.",
+  "$comment": "The curated backfill: public changelog entries from before the automation, each {id, date, text, image?, link?, headline?}, checked by Code Review and approved by the owner (changelog PR 4). Merged with the entries read from the Worker's storage; an entry here with the same id as a stored one is replaced by the stored one. Link and headline exist only here (a link is a button to apps.apple.com over https, checked at build time; a headline entry is pinned first in its week); stored entries never carry them. Dates are the New York merge day of the change (a stand-in for the production day). Ids are the first 32 hex of SHA-256('happli-changelog:backfill:v1:' + a short topic key), never the live job's scheme. Images live in src/config/changelog-backfill-images/<sha256>.webp and are served at /changelog/img/<sha256>.webp by the build.",
   "entries": [
     {
       "id": "68aa76b71d8aec7c989c6d675616eef1",
@@ -38,6 +38,16 @@
       "text": "On your phone, you can now use the More menu in an appointment to confirm or cancel it, or mark it as a no-show."
     },
     {
+      "id": "b95432522614f5abc870c78e3ef5a9b6",
+      "date": "2026-12-16",
+      "text": "The Happli iPhone app is now on the App Store, so you can see your day, take bookings and check clients out from your phone.",
+      "link": {
+        "label": "App Store",
+        "href": "https://apps.apple.com/us/app/happli/id6839446516"
+      },
+      "headline": true
+    },
+    {
       "id": "5a0e45b58372eae3217556bdbb417bac",
       "date": "2026-12-12",
       "text": "On phones, Calendar, Clients and Settings now sit in a tab bar at the bottom of the screen, within easy reach of your thumb."
@@ -51,6 +61,11 @@
       "id": "7fec97bd269cd95b2bcb68048351d3f8",
       "date": "2026-12-10",
       "text": "Reminder, confirmation and rescheduling texts now tell clients that replies to these texts aren't read and explain how to contact your studio."
+    },
+    {
+      "id": "d897b303ba66e61e927df475dd9c8f33",
+      "date": "2026-12-08",
+      "text": "Settings now has shortcuts to manage your links page and your Happli billing."
     },
     {
       "id": "ab0deeb9262c7d0e8bba1405a89615c4",
@@ -78,6 +93,76 @@
       "id": "b3a50c08286f7abf3510a430ee928242",
       "date": "2026-12-01",
       "text": "Block time now has an optional End date, so you can close for a holiday or take several days off in one step."
+    },
+    {
+      "id": "d427f0d45e73f58db3683b98b1260890",
+      "date": "2026-11-25",
+      "text": "Clients can now choose email offers separately when they book, and you can import clients who already agreed to your marketing emails or texts."
+    },
+    {
+      "id": "69f71672aa1c81fa7c19e30f03fc2337",
+      "date": "2026-11-25",
+      "text": "Happli on your phone now fits neatly around the top and bottom edges of the screen."
+    },
+    {
+      "id": "c5dd54b159d19f8f702672bb41a7fad8",
+      "date": "2026-11-25",
+      "text": "You can now sign in with a 6-digit code sent to you, as well as a sign-in link."
+    },
+    {
+      "id": "db0066f3cfc290b6be7faac9561d84d3",
+      "date": "2026-11-25",
+      "text": "The booking Review step now shows the deposit in one short summary line, so clients see a cleaner page."
+    },
+    {
+      "id": "8ebebd7551bf79c4dfbbde530a41c5f0",
+      "date": "2026-11-24",
+      "text": "If Happli hosts your website, a new Website tab shows your site's preview and visitor stats, and lets you request an edit."
+    },
+    {
+      "id": "e8fec3f7c7cda02d8e6848ee1e913b32",
+      "date": "2026-11-23",
+      "text": "You can now reply to your Google reviews from Marketing, and turn on optional reply suggestions that you can edit before posting."
+    },
+    {
+      "id": "57d3cbf81014af9357a8e8f102e2d900",
+      "date": "2026-11-23",
+      "text": "Settings now lets you turn Happli's AI features on or off for your studio."
+    },
+    {
+      "id": "b57c0c9a2868977339f692d6383f79da",
+      "date": "2026-11-23",
+      "text": "Your leads now live under Marketing, in the same layout as the rest of Happli."
+    },
+    {
+      "id": "b9882a7e612e843ae2038bb53bfe055b",
+      "date": "2026-11-13",
+      "text": "You can now ask to approve online bookings yourself, either for every booking or only for the services you choose."
+    },
+    {
+      "id": "8b93002cfeb7670810197fd5636345e1",
+      "date": "2026-11-13",
+      "text": "When a booking needs your approval, you can now ask the client to save a card, without charging it."
+    },
+    {
+      "id": "5426a3b2117d6cd2989c5d832521ebc3",
+      "date": "2026-11-13",
+      "text": "The website chat now works on your own website, and you can match its button to your site and list the websites allowed to show it."
+    },
+    {
+      "id": "7b0c5fbc02731b166f045b6a7dd8629d",
+      "date": "2026-11-10",
+      "text": "Your booking page now links to your texting terms and your privacy page."
+    },
+    {
+      "id": "8854d28b978af2796ae36ac629a96e0e",
+      "date": "2026-11-05",
+      "text": "You can now sell retail products at checkout, track the supplies your services use, and see product sales in a new Products report."
+    },
+    {
+      "id": "720ded07dc80ba5561256cbe7465d734",
+      "date": "2026-11-04",
+      "text": "You can now edit or delete a visit note, and notes are easier to read with a larger size and a small date."
     }
   ]
 }

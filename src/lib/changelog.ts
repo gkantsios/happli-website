@@ -11,7 +11,7 @@
 //   It refuses to run on Cloudflare's build servers (WORKERS_CI / CF_PAGES), so fixtures can never ship.
 import backfillFile from '../config/changelog-backfill.json';
 import removalsFile from '../config/changelog-removals.json';
-import { byNewest, parseEntries, type ChangelogEntry } from './changelog-entry';
+import { byNewest, parseEntries, type ChangelogEntry, type ParseOptions } from './changelog-entry';
 import { changelogEnabled } from './changelog-flag';
 
 export const DEFAULT_DATA_URL = 'https://gohappli.com/api/changelog/entries';
@@ -30,8 +30,10 @@ const fail = (message: string): never => {
   throw new Error(`[changelog] ${message}`);
 };
 
-function validated(raw: unknown, what: string): ChangelogEntry[] {
-  const parsed = parseEntries(raw);
+// Only the checked-in backfill may carry a link or a headline mark; entries read from the Worker (KV) never do, and one that
+// does fails the build like any other invalid entry.
+function validated(raw: unknown, what: string, options: ParseOptions = {}): ChangelogEntry[] {
+  const parsed = parseEntries(raw, Number.POSITIVE_INFINITY, options);
   return parsed.ok ? parsed.value : fail(`${what}: ${parsed.error}`);
 }
 
@@ -75,7 +77,7 @@ export async function loadChangelog(options: LoadOptions = {}): Promise<Changelo
 
   const live = await fetchLive(env.CHANGELOG_DATA_URL ?? DEFAULT_DATA_URL, options.fetchImpl ?? fetch, options.retryDelayMs ?? 1000);
   const backfillSource = (options.backfill ?? backfillFile) as { entries?: unknown };
-  const backfill = validated(backfillSource.entries ?? [], 'changelog-backfill.json');
+  const backfill = validated(backfillSource.entries ?? [], 'changelog-backfill.json', { backfill: true });
   const removed = removalIds(options.removals ?? removalsFile);
   const byId = new Map<string, ChangelogEntry>();
   for (const entry of [...backfill, ...live]) byId.set(entry.id, entry); // stored entries replace backfill ones

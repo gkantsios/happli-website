@@ -210,6 +210,8 @@ test('text is re-checked: URLs, emails, phones, markup, extra fields and duplica
     entry({ id: 'PR 701' }),
     entry({ date: 'soon' }),
     entry({ author: 'someone' }),
+    entry({ link: { label: 'App Store', href: 'https://apps.apple.com/us/app/happli/id6839446516' } }), // links exist only in the checked-in backfill
+    entry({ headline: true }),
     entry({ image: { src: 'https://evil.example/x.webp', alt: 'Sample appointment screen with demo data', width: 10, height: 10 } }),
   ]) {
     const res = await ingest(env, [bad]);

@@ -84,3 +84,12 @@ test('a week with no entry is never shown and never filled in between two weeks 
   assert.ok(!weeks.some((w) => w.start === '2026-12-21'));
   assert.ok(weeks.every((w) => w.entries.length > 0));
 });
+
+test('a headline entry comes first in its week, the others stay newest first, and other weeks are unaffected', () => {
+  const headline: ChangelogEntry = { ...e('h0000001', '2026-12-16T10:00:00Z'), headline: true };
+  const weeks = groupByWeek([e('a0000001', '2026-12-20T10:00:00Z'), headline, e('b0000001', '2026-12-17T10:00:00Z'), e('c0000001', '2026-12-08T10:00:00Z')]);
+  assert.deepEqual(weeks.map((w) => [w.start, w.entries.map((x) => x.id)]), [
+    ['2026-12-14', ['h0000001', 'a0000001', 'b0000001']],
+    ['2026-12-07', ['c0000001']],
+  ]);
+});
