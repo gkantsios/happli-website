@@ -82,6 +82,28 @@ test('switched off (the default): every changelog route is unclaimed and the Wor
   assert.equal(await img.text(), 'site 404 page');
 });
 
+test('with the changelog on, an image R2 does not have (or no R2 yet) falls through to the static assets, where the built backfill images are', async () => {
+  const hash = 'c'.repeat(64);
+  const path = `/changelog/img/${hash}.webp`;
+  const built = new Response('built image', { headers: { 'content-type': 'image/webp' } });
+  const assets = { fetch: async (req: Request) => (new URL(req.url).pathname === path ? built.clone() : new Response('site 404 page', { status: 404 })) };
+  // R2 bound but without this file
+  const { env } = fakeEnv();
+  assert.equal(await handleChangelog(new Request(`https://gohappli.com${path}`), env), null);
+  assert.equal(await handleChangelog(new Request(`https://gohappli.com${path}`, { method: 'HEAD' }), env), null);
+  assert.equal(await (await worker.fetch(new Request(`https://gohappli.com${path}`), { ...env, ASSETS: assets } as never)).text(), 'built image');
+  // no R2 binding at all (before launch)
+  const noR2: ChangelogEnv = { CHANGELOG_ENABLED: 'true' };
+  assert.equal(await handleChangelog(new Request(`https://gohappli.com${path}`), noR2), null);
+  assert.equal(await (await worker.fetch(new Request(`https://gohappli.com${path}`), { ...noR2, ASSETS: assets } as never)).text(), 'built image');
+  // a file R2 does have is served from R2, not the assets
+  const { env: withFile, r2 } = fakeEnv();
+  r2.set(`img/${hash}.webp`, { bytes: webp(64).buffer, options: {} });
+  assert.equal(await (await worker.fetch(new Request(`https://gohappli.com${path}`), { ...withFile, ASSETS: assets } as never)).arrayBuffer().then((b) => b.byteLength), 64);
+  // an unknown hash is the site's own 404
+  assert.equal((await worker.fetch(new Request(`https://gohappli.com/changelog/img/${'d'.repeat(64)}.webp`), { ...env, ASSETS: assets } as never)).status, 404);
+});
+
 test('write needs POST and a valid GitHub OIDC token; nothing is stored without one', async () => {
   const { env, kv } = fakeEnv();
   assert.equal((await ingest(env, [entry()], undefined, { method: 'GET' })).status, 405);

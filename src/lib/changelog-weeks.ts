@@ -61,9 +61,9 @@ export function groupByWeek(entries: readonly ChangelogEntry[]): Week[] {
 /** "1 improvement shipped this week" / "4 improvements shipped that week". `thisWeek` is true for the current week. */
 export const countText = (n: number, thisWeek: boolean) => `${n} ${n === 1 ? 'improvement' : 'improvements'} shipped ${thisWeek ? 'this week' : 'that week'}`;
 
-/** The first line of the Facebook post: "this week" for the current week, otherwise "the week of Dec 21". */
+/** The first line of the Facebook post: "this week" for the current week, otherwise "for the week of Dec 21". */
 export const postHead = (start: string, thisWeek: boolean) =>
-  thisWeek ? "Here's what's new in Happli this week:" : `Here's what's new in Happli the week of ${formatDayShort(start)}:`;
+  thisWeek ? "Here's what's new in Happli this week:" : `Here's what's new in Happli for the week of ${formatDayShort(start)}:`;
 
 /** Everything after the first line of the post. */
 export const postBody = (entries: readonly ChangelogEntry[]) =>

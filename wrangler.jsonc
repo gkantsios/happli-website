@@ -12,8 +12,10 @@
     // Unknown paths get dist/404.html with a 404 status.
     "not_found_handling": "404-page",
     // Only API requests run the Worker script; every page is served straight from the assets. The one other
-    // path is the changelog's images (R2, worker/changelog.ts): while the changelog is off the Worker passes
-    // them straight on, so they get the site's own 404 page exactly as before.
+    // path is the changelog's images (R2, worker/changelog.ts): while the changelog is off the Worker passes them
+    // straight on, so they get the site's own 404 page exactly as before. With it on, the Worker serves an image from
+    // R2 when it has it and otherwise passes the request on, so the images built into dist/ (the curated backfill's,
+    // src/changelog/image.ts) are served by the assets.
     "run_worker_first": ["/api/*", "/changelog/img/*"]
   },
   // Per-IP limit on waitlist sign-ups: 5 a minute.

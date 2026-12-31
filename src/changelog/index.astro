@@ -74,24 +74,34 @@ const description = 'The improvements we ship to Happli every week, from booking
       }
     </div>
   </div>
-  {/* "This week" wording, and the copy buttons (only with ?share=1). No template literals or block comments: scripts/trim-inline-scripts.mjs refuses them. */}
+  {/* "This week" wording, and the copy buttons (only with ?share=1). No template literals or block comments: scripts/trim-inline-scripts.mjs refuses them, and it drops whole-line comments, so every statement ends with a semicolon. */}
   <script is:inline>
     (function () {
-      var week = function () {
+      // The New York Monday of the current moment: asked again each time it matters (page load, the tab coming back to the front,
+      // and every copy click), never remembered, so a page left open across Monday midnight stays right.
+      var currentWeek = function () {
         var day = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
         var d = new Date(day + 'T00:00:00Z');
         d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
         return d.toISOString().slice(0, 10);
       };
-      var now = null;
-      // A page built last week still says "this week" only for the week it is read in.
+      // Sets "N improvements shipped this week / that week" for the moment it is called, and returns that moment's Monday
+      // (null if the clock cannot be read; every week then reads as a past one, which is always true).
+      var refresh = function () {
+        var now = null;
+        try {
+          now = currentWeek();
+          document.querySelectorAll('.week').forEach(function (section) {
+            var count = section.querySelector('.count');
+            var n = Number(count.getAttribute('data-count'));
+            count.textContent = n + (n === 1 ? ' improvement' : ' improvements') + ' shipped ' + (section.getAttribute('data-week-start') === now ? 'this week' : 'that week');
+          });
+        } catch (e) {}
+        return now;
+      };
+      refresh();
       try {
-        now = week();
-        document.querySelectorAll('.week').forEach(function (section) {
-          var count = section.querySelector('.count');
-          var n = Number(count.getAttribute('data-count'));
-          count.textContent = n + (n === 1 ? ' improvement' : ' improvements') + ' shipped ' + (section.getAttribute('data-week-start') === now ? 'this week' : 'that week');
-        });
+        if (document.addEventListener) document.addEventListener('visibilitychange', function () { if (!document.hidden) refresh(); });
       } catch (e) {}
 
       // The copy buttons are the owner's tool: they appear only on /changelog/?share=1.
@@ -115,12 +125,20 @@ const description = 'The improvements we ship to Happli every week, from booking
         button.focus();
         return ok;
       };
+      // Always a promise, and never a thrown error: the clipboard API (or the fallback) can throw straight away (a blocked
+      // context, a missing permission), which must end in the "could not copy" message like a rejection does.
       var copyText = function (text, button) {
-        var viaFallback = function () {
-          return fallbackCopy(text, button) ? Promise.resolve() : Promise.reject(new Error('copy failed'));
-        };
-        if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(text).catch(viaFallback);
-        return viaFallback();
+        return new Promise(function (resolve, reject) {
+          var viaFallback = function () {
+            try {
+              if (fallbackCopy(text, button)) resolve(); else reject(new Error('copy failed'));
+            } catch (e) { reject(e); }
+          };
+          try {
+            if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(resolve, viaFallback);
+            else viaFallback();
+          } catch (e) { viaFallback(); }
+        });
       };
 
       document.querySelectorAll('.copy').forEach(function (box) {
@@ -129,18 +147,24 @@ const description = 'The improvements we ship to Happli every week, from booking
         var status = box.querySelector('.copied');
         var timer = null;
         button.hidden = false;
+        var show = function (message) {
+          status.textContent = message;
+          clearTimeout(timer);
+          timer = setTimeout(function () { status.textContent = ''; }, 4000);
+        };
         button.addEventListener('click', function () {
-          var head = button.getAttribute(button.getAttribute('data-week-start') === now ? 'data-post-head-now' : 'data-post-head-past');
-          var text = head + '\n' + button.getAttribute('data-post-body');
-          var show = function (message) {
-            status.textContent = message;
-            clearTimeout(timer);
-            timer = setTimeout(function () { status.textContent = ''; }, 4000);
-          };
-          copyText(text, button).then(
-            function () { show('Copied. Paste it into Facebook.'); },
-            function () { show('Could not copy on this device.'); }
-          );
+          try {
+            // "This week" is decided now, at the click, not when the page loaded.
+            var now = refresh();
+            var head = button.getAttribute(button.getAttribute('data-week-start') === now ? 'data-post-head-now' : 'data-post-head-past');
+            var text = head + '\n' + button.getAttribute('data-post-body');
+            copyText(text, button).then(
+              function () { show('Copied. Paste it into Facebook.'); },
+              function () { show('Could not copy on this device.'); }
+            );
+          } catch (e) {
+            show('Could not copy on this device.');
+          }
         });
       });
     })();

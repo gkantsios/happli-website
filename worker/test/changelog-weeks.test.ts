@@ -62,8 +62,8 @@ test('the Facebook post has exactly the agreed format', () => {
 });
 
 test('a past week names its Monday instead of saying "this week"', () => {
-  assert.equal(postHead('2026-12-21', false), "Here's what's new in Happli the week of Dec 21:");
-  assert.equal(postHead('2027-01-04', false), "Here's what's new in Happli the week of Jan 4:");
+  assert.equal(postHead('2026-12-21', false), "Here's what's new in Happli for the week of Dec 21:");
+  assert.equal(postHead('2027-01-04', false), "Here's what's new in Happli for the week of Jan 4:");
   assert.equal(postHead('2026-12-28', true), "Here's what's new in Happli this week:");
-  assert.equal(facebookPost([e('a0000001', '2026-12-22', 'Book at a custom time.')], '2026-12-21', false).split('\n')[0], "Here's what's new in Happli the week of Dec 21:");
+  assert.equal(facebookPost([e('a0000001', '2026-12-22', 'Book at a custom time.')], '2026-12-21', false).split('\n')[0], "Here's what's new in Happli for the week of Dec 21:");
 });

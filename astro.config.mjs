@@ -36,7 +36,7 @@ export default defineConfig({
   },
   integrations: [
     mdx(),
-    changelogRoutes({ enabled: changelog.enabled, fixtures: changelog.source === 'fixtures' }),
+    changelogRoutes({ enabled: changelog.enabled }),
     sitemap({
       // Drafts are never built, so they never reach the sitemap. The 404 page, the hidden /thanks/
       // video page and switched-off sections are excluded too.

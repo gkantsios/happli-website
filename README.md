@@ -216,10 +216,20 @@ A public, weekly "What's new" page with an RSS feed and a per-week "Copy Faceboo
 | Build-time loader: reads `GET /api/changelog/entries` from the Worker, merges `src/config/changelog-backfill.json`, drops ids in `src/config/changelog-removals.json`. A failed read or one invalid entry fails the build, so the previous site stays live | `src/lib/changelog.ts` |
 | Weeks (Monday to Sunday, New York time), counts, the Facebook post | `src/lib/changelog-weeks.ts` |
 | Page and feed | `src/changelog/index.astro`, `src/changelog/rss.xml.ts` |
+| The backfill's images, built into the site at `/changelog/img/<sha256>.webp` (only when the changelog is on, only those a shown entry uses) | `src/config/changelog-backfill-images/`, `src/changelog/image.ts` |
 | Write endpoint `POST /api/internal/changelog` (multipart: `entries` JSON, optional `image`), read endpoint, image route `GET /changelog/img/<hash>.webp` | `worker/changelog.ts` |
 | GitHub Actions OIDC check | `worker/github-oidc.ts` |
 
 **Write access.** Only a request with a valid GitHub Actions OIDC token passes: issuer `https://token.actions.githubusercontent.com`, audience `https://gohappli.com/changelog-ingest`, repository `gkantsios/happli-coo`, ref `refs/heads/main`, `job_workflow_ref` `gkantsios/happli-coo/.github/workflows/changelog-publish.yml@refs/heads/main`, GitHub-hosted runner, signature checked against GitHub's published keys. Anything else gets `401`. Images must be `image/webp`, a real WebP file, at most 1 MB.
+
+**The curated backfill** (`src/config/changelog-backfill.json`) is the changelog's history from before the automation: December 2026, one plain sentence per studio-visible change, each checked by Code Review and approved by the owner as a set. It is merged with the entries stored by the Worker, so it needs no storage of its own.
+
+- Entry: `{id, date, text, image?}`, the same shape and text rules as every stored entry (`worker/test/changelog-backfill.test.ts` runs the validator over the whole file).
+- `date` is the New York day the change merged to `main`. For the backfill, the merge day stands in for the production day.
+- `id` is the first 32 hex characters of `SHA-256("happli-changelog:backfill:v1:" + a short topic key)`, for example the key `custom-time-booking`. The happli-coo publish job's ids are `SHA-256("happli-changelog:v1:" + merge commit SHA)`, a different input, so the two sets can never collide. A stored entry with the same id replaces a backfill one.
+- The live job only considers pull requests merged on or after its `CHANGELOG_SINCE` setting. That must be the launch date, never earlier, or a December change would appear twice: once here and once, under a different id, from the job.
+- An image is a WebP re-encoded from a demo-data screenshot (at most 1600 wide, no metadata, under 1 MB), kept at `src/config/changelog-backfill-images/<sha256 of the file>.webp`. The build copies the ones a shown entry uses to `dist/changelog/img/`, so they need no R2 object. In production the Worker is asked for `/changelog/img/*` first: it answers from R2 when the file is there and otherwise passes the request on to the static assets, which serve the built file (`worker/test/changelog-worker.test.ts` pins this; before R2 exists the Worker passes every image request on). A default build (changelog off) outputs none of them.
+- To take an entry down, add its id to `src/config/changelog-removals.json`; its image is then not built either.
 
 **Previews and tests** render with the checked-in fixtures (invented sample lines and a drawn sample image, never published): `CHANGELOG_ENABLED=true CHANGELOG_SOURCE=fixtures npm run dev` (or `build`). Fixtures refuse to run on Cloudflare's build servers.
 

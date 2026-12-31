@@ -4,10 +4,13 @@
 // Run with `npm test`.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { execFile, execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { createServer } from 'node:http';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import vm from 'node:vm';
+import backfill from '../../src/config/changelog-backfill.json' with { type: 'json' };
 
 const root = new URL('../../', import.meta.url).pathname;
 const FIXTURE_HASH = 'e678c23b67a1f19b5426352047b023503d12609604cae61e4ba7d3d107162d7b';
@@ -35,14 +38,34 @@ const read = (out: string, path: string) => readFileSync(join(out, path), 'utf8'
 const sitemap = (out: string) => files(out).filter((f) => /sitemap-\d+\.xml$/.test(f)).map((f) => readFileSync(f, 'utf8')).join('\n');
 const text = (s: string) => s.replace(/<[^>]*>/g, '').replace(/&#39;|&apos;/g, "'").replace(/&#38;|&amp;/g, '&').trim();
 
+// The real thing, as launch will run it: flag on, source "live", reading the Worker's entries (here a local stand-in that
+// has nothing stored yet) and the checked-in backfill, not the fixtures. Async, so the stand-in can answer while Astro builds.
+async function buildLiveWithBackfill(stored: unknown[] = []) {
+  const server = createServer((_req, res) => res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ entries: stored })));
+  await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
+  const port = (server.address() as { port: number }).port;
+  mkdirSync(join(root, 'node_modules/.cache'), { recursive: true });
+  const out = mkdtempSync(join(root, 'node_modules/.cache/happli-changelog-'));
+  const env: Record<string, string | undefined> = { ...process.env, CHANGELOG_ENABLED: 'true', CHANGELOG_DATA_URL: `http://127.0.0.1:${port}/api/changelog/entries` };
+  for (const name of ['CHANGELOG_SOURCE', 'WORKERS_CI', 'CF_PAGES']) delete env[name];
+  try {
+    await new Promise<void>((resolve, reject) => execFile(join(root, 'node_modules/.bin/astro'), ['build', '--outDir', out], { cwd: root, env }, (e) => (e ? reject(e) : resolve())));
+  } finally {
+    server.close();
+  }
+  return out;
+}
+
 let off = '';
 let on = '';
-before(() => {
+let live = '';
+before(async () => {
   off = build().out;
   on = build({ CHANGELOG_ENABLED: 'true', CHANGELOG_SOURCE: 'fixtures' }).out;
+  live = await buildLiveWithBackfill();
 });
 after(() => {
-  for (const dir of [off, on]) if (dir) rmSync(dir, { recursive: true, force: true });
+  for (const dir of [off, on, live]) if (dir) rmSync(dir, { recursive: true, force: true });
 });
 
 test('the default build outputs no changelog page, RSS, images, sitemap entry or link', () => {
@@ -132,7 +155,7 @@ function el(attrs: Record<string, string> = {}, hidden = false, textContent = ''
   };
   return e;
 }
-function runPage(html: string, opts: { search?: string; now?: string; clipboard?: 'ok' | 'reject' | 'none'; exec?: boolean } = {}) {
+function runPage(html: string, opts: { search?: string; now?: string; clipboard?: 'ok' | 'reject' | 'throw' | 'none'; exec?: boolean; clock?: { now: number } } = {}) {
   const attrsOf = (tag: string) => Object.fromEntries([...tag.matchAll(/\s([a-z-]+)="([^"]*)"/g)].map((m) => [m[1], unescapeAttr(m[2])]));
   const weeks: FakeEl[] = [];
   const boxes: { box: FakeEl; button: FakeEl; status: FakeEl }[] = [];
@@ -155,11 +178,14 @@ function runPage(html: string, opts: { search?: string; now?: string; clipboard?
   const clipboardWrites: string[] = [];
   const areas: { value: string; selection?: [number, number] }[] = [];
   const timers: { id: number; cleared: boolean }[] = [];
-  const fixed = Date.parse(opts.now ?? '2026-12-30T17:00:00Z');
+  const docListeners: Record<string, (() => void)[]> = {};
+  // The page's clock: a test can move it after the page has loaded (opts.clock.now), as when a page is left open overnight.
+  const clock = opts.clock ?? { now: 0 };
+  clock.now = Date.parse(opts.now ?? '2026-12-30T17:00:00Z');
   class FakeDate extends Date {
     constructor(...args: ConstructorParameters<typeof Date> | []) {
       if (args.length) super(...(args as [string]));
-      else super(fixed);
+      else super(clock.now);
     }
   }
   const sandbox = {
@@ -173,7 +199,10 @@ function runPage(html: string, opts: { search?: string; now?: string; clipboard?
     navigator:
       opts.clipboard === 'none'
         ? {}
-        : { clipboard: { writeText: (t: string) => (opts.clipboard === 'reject' ? Promise.reject(new Error('denied')) : (clipboardWrites.push(t), Promise.resolve())) } },
+        : { clipboard: { writeText: (t: string) => {
+            if (opts.clipboard === 'throw') throw new Error('SecurityError: blocked');
+            return opts.clipboard === 'reject' ? Promise.reject(new Error('denied')) : (clipboardWrites.push(t), Promise.resolve());
+          } } },
     setTimeout: (_fn: () => void) => {
       const t = { id: timers.length + 1, cleared: false };
       timers.push(t);
@@ -191,12 +220,14 @@ function runPage(html: string, opts: { search?: string; now?: string; clipboard?
         areas.push(rec);
         return Object.defineProperty(area, 'value', { get: () => rec.value, set: (v: string) => (rec.value = v) });
       },
+      hidden: false,
+      addEventListener: (type: string, fn: () => void) => void (docListeners[type] ??= []).push(fn),
       body: { appendChild() {} },
       execCommand: () => opts.exec !== false,
     },
   };
   vm.runInNewContext(script, sandbox);
-  return { weeks, boxes, clipboardWrites, areas, timers };
+  return { weeks, boxes, clipboardWrites, areas, timers, docListeners, clock };
 }
 const flush = () => new Promise((r) => setImmediate(r));
 
@@ -241,14 +272,14 @@ test('a copied post says "this week" for the current week and "the week of <Mond
     page.clipboardWrites[0],
     ["Here's what's new in Happli this week:", '- Book an appointment at a custom time that is not in the time list.', '- See exact cents for taxes, tips, balances and refunds.', '- Manage appointments more easily on phones, tablets and computers.', "See everything we've shipped: https://gohappli.com/changelog/"].join('\n'),
   );
-  assert.equal(page.clipboardWrites[1].split('\n')[0], "Here's what's new in Happli the week of Dec 21:");
+  assert.equal(page.clipboardWrites[1].split('\n')[0], "Here's what's new in Happli for the week of Dec 21:");
   assert.ok(page.clipboardWrites[1].includes('- Review gift cards & packages in one place.'));
   assert.equal(page.boxes[0].status.textContent, 'Copied. Paste it into Facebook.');
   // a week later the same page describes the old current week by its date
   const next = runPage(html, { search: '?share=1', now: '2027-01-05T17:00:00Z' });
   next.boxes[0].button.handlers[0]();
   await flush();
-  assert.equal(next.clipboardWrites[0].split('\n')[0], "Here's what's new in Happli the week of Dec 28:");
+  assert.equal(next.clipboardWrites[0].split('\n')[0], "Here's what's new in Happli for the week of Dec 28:");
 });
 
 test('if the clipboard API rejects the script tries the textarea fallback before reporting failure', async () => {
@@ -286,6 +317,53 @@ test('pressing a copy button again clears the earlier message timer', async () =
   assert.equal(page.timers[1].cleared, false);
 });
 
+test('"this week" is decided at the click: a page left open across Monday midnight New York time copies the right wording', async () => {
+  const html = read(on, 'changelog/index.html');
+  // Opened late Sunday Dec 27 (11:30 PM New York): the week of Dec 21 is the current week, Dec 28 has not started.
+  const clock = { now: 0 };
+  const page = runPage(html, { search: '?share=1', now: '2026-12-28T04:30:00Z', clock });
+  const count = (i: number) => page.weeks[i].kids['.count'].textContent;
+  assert.equal(count(1), '2 improvements shipped this week');
+  assert.equal(count(0), '3 improvements shipped that week');
+  // Click before midnight: Dec 21 is "this week".
+  page.boxes[1].button.handlers[0]();
+  await flush();
+  assert.equal(page.clipboardWrites[0].split('\n')[0], "Here's what's new in Happli this week:");
+  // Midnight passes with the page still open (12:30 AM Monday Dec 28, New York). Nothing re-ran by itself.
+  clock.now = Date.parse('2026-12-28T05:30:00Z');
+  assert.equal(count(1), '2 improvements shipped this week', 'no timer: the label is only refreshed when something happens');
+  page.boxes[1].button.handlers[0]();
+  await flush();
+  assert.equal(page.clipboardWrites[1].split('\n')[0], "Here's what's new in Happli for the week of Dec 21:", 'the old week is now a past week');
+  assert.equal(count(1), '2 improvements shipped that week', 'the count label follows the click');
+  assert.equal(count(0), '3 improvements shipped this week', 'and the new current week says so');
+  page.boxes[0].button.handlers[0]();
+  await flush();
+  assert.equal(page.clipboardWrites[2].split('\n')[0], "Here's what's new in Happli this week:");
+  // Not just at the click: coming back to the tab refreshes the labels too.
+  clock.now = Date.parse('2027-01-04T17:00:00Z');
+  assert.equal(count(0), '3 improvements shipped this week');
+  assert.equal(page.docListeners.visibilitychange?.length, 1);
+  page.docListeners.visibilitychange[0]();
+  assert.equal(count(0), '3 improvements shipped that week');
+});
+
+test('a clipboard call that throws straight away still ends in a message, never a silent failure', async () => {
+  const html = read(on, 'changelog/index.html');
+  // No fallback either: the failure message.
+  const bad = runPage(html, { search: '?share=1', clipboard: 'throw', exec: false });
+  assert.doesNotThrow(() => bad.boxes[0].button.handlers[0]());
+  await flush();
+  assert.equal(bad.boxes[0].status.textContent, 'Could not copy on this device.');
+  assert.equal(bad.timers.length, 1, 'the message clears itself like the others');
+  // With the textarea fallback available it still gets copied, as after a rejection.
+  const ok = runPage(html, { search: '?share=1', clipboard: 'throw', exec: true });
+  ok.boxes[0].button.handlers[0]();
+  await flush();
+  assert.equal(ok.areas.length, 1);
+  assert.equal(ok.boxes[0].status.textContent, 'Copied. Paste it into Facebook.');
+});
+
 test('text is escaped and the one image is lazy, sized, has alt text and comes from our own path', () => {
   const html = read(on, 'changelog/index.html');
   assert.match(html, /Review gift cards (&#38;|&amp;) packages in one place\./);
@@ -319,6 +397,59 @@ test('the sitemap lists /changelog/ with the day of its newest entry, and it is 
   assert.doesNotMatch(sitemap(on), /rss\.xml/);
   assert.match(read(on, 'index.html'), /<a href="\/changelog\/"[^>]*>What(&#39;|')s new<\/a>/);
   assert.match(read(on, 'roadmap/index.html'), /<a class="shipped"[^>]*href="\/changelog\/"[^>]*>See what we(&#39;|')ve shipped<\/a>/);
+});
+
+test('a live build reads the real backfill: every entry renders, newest first, in its New York week, and no fixture leaks in', () => {
+  const html = read(live, 'changelog/index.html');
+  const expected = [...backfill.entries].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : a.id < b.id ? -1 : 1));
+  const rendered = [...html.matchAll(/<li class="entry" id="([a-f0-9]{32})"[^>]*>([\s\S]*?)<\/li>/g)];
+  assert.deepEqual(rendered.map((m) => m[1]), expected.map((e) => e.id));
+  for (const [i, m] of rendered.entries()) {
+    assert.equal(text(m[2].match(/<p class="text"[^>]*>([\s\S]*?)<\/p>/)![1]), expected[i].text);
+    assert.match(m[2], new RegExp(`<time class="when" datetime="${expected[i].date}"[^>]*>`));
+  }
+  const weeks = [...html.matchAll(/<section class="week"[^>]*data-week-start="([^"]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(weeks, ['2026-12-28', '2026-12-14', '2026-12-07', '2026-11-30']);
+  assert.doesNotMatch(html, /FIXTURE|fx-[0-9a-f]{8}|e678c23b|githubusercontent|user-attachments/);
+  assert.equal([...html.matchAll(/<li class="entry"/g)].length, backfill.entries.length);
+});
+
+test('a live build serves each backfill image at /changelog/img/<sha256>.webp from dist, exactly the checked-in bytes, and no other image', () => {
+  const html = read(live, 'changelog/index.html');
+  const withImage = backfill.entries.filter((e) => 'image' in e && e.image);
+  assert.ok(withImage.length >= 1);
+  const built = readdirSync(join(live, 'changelog/img')).sort();
+  assert.deepEqual(built, withImage.map((e) => e.image!.src.split('/').pop()!).sort());
+  for (const e of withImage) {
+    const hash = e.image!.src.slice('/changelog/img/'.length, -'.webp'.length);
+    const bytes = readFileSync(join(live, 'changelog/img', `${hash}.webp`));
+    assert.equal(createHash('sha256').update(bytes).digest('hex'), hash);
+    assert.match(html, new RegExp(`<img[^>]*src="${e.image!.src}"[^>]*alt="${e.image!.alt}"[^>]*width="${e.image!.width}"[^>]*height="${e.image!.height}"[^>]*loading="lazy"`));
+  }
+  assert.equal([...html.matchAll(/<img\b[^>]*\bsrc="\/changelog\/img\//g)].length, withImage.length);
+});
+
+test('a live build lists every backfill entry in the feed and dates the sitemap entry by the newest one', () => {
+  const rss = read(live, 'changelog/rss.xml');
+  assert.equal([...rss.matchAll(/<item>/g)].length, backfill.entries.length);
+  assert.match(sitemap(live), /<loc>https:\/\/gohappli\.com\/changelog\/<\/loc><lastmod>2026-12-30T00:00:00\.000Z<\/lastmod>/);
+});
+
+test('a stored entry is added to the backfill by a live build, and a stored one with a backfill id replaces it', async () => {
+  const replaced = backfill.entries[0]!;
+  const dir = await buildLiveWithBackfill([
+    { id: 'aaaaaa01', date: '2026-12-30', text: 'A brand new change that shipped after launch.' },
+    { id: replaced.id, date: replaced.date, text: 'The stored wording of this entry wins here.' },
+  ]);
+  try {
+    const html = read(dir, 'changelog/index.html');
+    assert.equal([...html.matchAll(/<li class="entry"/g)].length, backfill.entries.length + 1);
+    assert.match(html, /A brand new change that shipped after launch\./);
+    assert.match(html, /The stored wording of this entry wins here\./);
+    assert.doesNotMatch(html, new RegExp(replaced.text.slice(0, 30)));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test('no secret or credential reaches the output', () => {
