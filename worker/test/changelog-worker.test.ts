@@ -182,6 +182,23 @@ test('a valid write stores sanitized entries; they can be read back, newest firs
   assert.equal((await handleChangelog(new Request('https://gohappli.com/api/changelog/entries', { method: 'POST' }), env))!.status, 405);
 });
 
+test('launch: bindings present but nothing stored yet (empty KV) reads as 200 with an empty list, so the first backfill-only build succeeds', async () => {
+  const { env, kv } = fakeEnv();
+  assert.equal(kv.has(ENTRIES_KEY), false);
+  const direct = await handleChangelog(new Request('https://gohappli.com/api/changelog/entries'), env);
+  assert.equal(direct!.status, 200);
+  assert.deepEqual(await direct!.json(), { entries: [] });
+  assert.equal(direct!.headers.get('cache-control'), 'no-store');
+  // The same through the Worker's own entry point, as the build's loader calls it.
+  const assets = { fetch: async () => new Response('assets', { status: 404 }) };
+  const viaWorker = await worker.fetch(new Request('https://gohappli.com/api/changelog/entries'), { ...env, ASSETS: assets } as never);
+  assert.equal(viaWorker.status, 200);
+  assert.deepEqual(await viaWorker.json(), { entries: [] });
+  // An empty-string value (a key that was emptied) is also just "nothing stored".
+  kv.set(ENTRIES_KEY, '');
+  assert.deepEqual(await (await handleChangelog(new Request('https://gohappli.com/api/changelog/entries'), env))!.json(), { entries: [] });
+});
+
 test('text is re-checked: URLs, emails, phones, markup, extra fields and duplicate ids are all refused', async () => {
   const { env, kv } = fakeEnv();
   for (const bad of [
