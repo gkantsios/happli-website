@@ -1,19 +1,19 @@
 ---
-// /changelog/ "What's new": the improvements shipped to Happli, by week (Monday to Sunday, New York time), newest first.
+// /changelog/ "What's new": the improvements made to Happli, by week (Monday to Sunday, New York time), newest first.
 // Only built when the changelog is on (src/lib/changelog-integration.ts). Every entry is plain text that passed
 // src/lib/changelog-entry.ts and is escaped by Astro; images only come from our own /changelog/img/ path.
 import BaseLayout from '../layouts/BaseLayout.astro';
 import PageIntro from '../components/sections/PageIntro.astro';
 import { breadcrumbs } from '../lib/jsonld';
 import { getChangelog } from '../lib/changelog';
-import { countText, etDay, formatDay, formatDayShort, groupByWeek, postBody, postHead, weekStart } from '../lib/changelog-weeks';
+import { countText, etDay, formatDay, formatDayShort, groupByWeek, postBody, postHead, typographic, weekStart } from '../lib/changelog-weeks';
 
 const { entries } = await getChangelog();
 const weeks = groupByWeek(entries);
 const thisWeek = weekStart(etDay(new Date()));
 
-const title = "What's new | Happli";
-const description = 'The improvements we ship to Happli every week, from booking and checkout to reminders and reports.';
+const title = typographic("What's new | Happli");
+const description = 'The improvements we make to Happli, from booking and checkout to reminders and reports.';
 ---
 
 <BaseLayout
@@ -23,8 +23,8 @@ const description = 'The improvements we ship to Happli every week, from booking
 >
   <PageIntro
     eyebrow="Changelog"
-    title="What's new"
-    lede="The improvements we ship to Happli, week by week."
+    title={typographic("What's new")}
+    lede="The latest improvements to Happli, week by week."
     cta={false}
   />
   <div class="wrap">
@@ -60,10 +60,10 @@ const description = 'The improvements we ship to Happli every week, from booking
               {week.entries.map((entry) => (
                 <li class="entry" id={entry.id}>
                   <time class="when" datetime={entry.date}>{formatDayShort(etDay(entry.date))}</time>
-                  <p class="text">{entry.text}</p>
+                  <p class="text">{typographic(entry.text)}</p>
                   {entry.image && (
-                    <figure>
-                      <img src={entry.image.src} alt={entry.image.alt} width={entry.image.width} height={entry.image.height} loading="lazy" decoding="async" />
+                    <figure class={entry.image.height > entry.image.width ? 'portrait' : undefined}>
+                      <img src={entry.image.src} alt={typographic(entry.image.alt)} width={entry.image.width} height={entry.image.height} loading="lazy" decoding="async" />
                     </figure>
                   )}
                 </li>
@@ -74,24 +74,43 @@ const description = 'The improvements we ship to Happli every week, from booking
       }
     </div>
   </div>
-  {/* "This week" wording, and the copy buttons (only with ?share=1). No template literals or block comments: scripts/trim-inline-scripts.mjs refuses them. */}
+  {/* "This week" wording, and the copy buttons (only with ?share=1). No template literals or block comments: scripts/trim-inline-scripts.mjs refuses them, and it drops whole-line comments, so every statement ends with a semicolon. */}
   <script is:inline>
     (function () {
-      var week = function () {
+      // The New York Monday of the current moment: asked again each time it matters (page load, the tab coming back to the front,
+      // and every copy click), never remembered, so a page left open across Monday midnight stays right.
+      var currentWeek = function () {
         var day = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
         var d = new Date(day + 'T00:00:00Z');
         d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
         return d.toISOString().slice(0, 10);
       };
-      var now = null;
-      // A page built last week still says "this week" only for the week it is read in.
+      // Sets "N improvements this week / that week" for the moment it is called, and returns that moment's Monday
+      // (null if the clock cannot be read; every week then reads as a past one, which is always true).
+      var refresh = function () {
+        var now = null;
+        try {
+          now = currentWeek();
+          document.querySelectorAll('.week').forEach(function (section) {
+            var count = section.querySelector('.count');
+            var n = Number(count.getAttribute('data-count'));
+            count.textContent = n + (n === 1 ? ' improvement' : ' improvements') + ' ' + (section.getAttribute('data-week-start') === now ? 'this week' : 'that week');
+          });
+        } catch (e) {}
+        return now;
+      };
+      refresh();
+      // A screenshot that cannot load is hidden with its frame, so the browser's broken-image placeholder never shows. An image
+      // that has already failed is caught here; one that fails later, by its error event.
       try {
-        now = week();
-        document.querySelectorAll('.week').forEach(function (section) {
-          var count = section.querySelector('.count');
-          var n = Number(count.getAttribute('data-count'));
-          count.textContent = n + (n === 1 ? ' improvement' : ' improvements') + ' shipped ' + (section.getAttribute('data-week-start') === now ? 'this week' : 'that week');
+        document.querySelectorAll('.entry img').forEach(function (img) {
+          var hide = function () { if (img.parentNode) img.parentNode.hidden = true; };
+          if (img.complete && img.naturalWidth === 0 && img.getAttribute('src')) hide();
+          img.addEventListener('error', hide);
         });
+      } catch (e) {}
+      try {
+        if (document.addEventListener) document.addEventListener('visibilitychange', function () { if (!document.hidden) refresh(); });
       } catch (e) {}
 
       // The copy buttons are the owner's tool: they appear only on /changelog/?share=1.
@@ -115,12 +134,20 @@ const description = 'The improvements we ship to Happli every week, from booking
         button.focus();
         return ok;
       };
+      // Always a promise, and never a thrown error: the clipboard API (or the fallback) can throw straight away (a blocked
+      // context, a missing permission), which must end in the "could not copy" message like a rejection does.
       var copyText = function (text, button) {
-        var viaFallback = function () {
-          return fallbackCopy(text, button) ? Promise.resolve() : Promise.reject(new Error('copy failed'));
-        };
-        if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(text).catch(viaFallback);
-        return viaFallback();
+        return new Promise(function (resolve, reject) {
+          var viaFallback = function () {
+            try {
+              if (fallbackCopy(text, button)) resolve(); else reject(new Error('copy failed'));
+            } catch (e) { reject(e); }
+          };
+          try {
+            if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(resolve, viaFallback);
+            else viaFallback();
+          } catch (e) { viaFallback(); }
+        });
       };
 
       document.querySelectorAll('.copy').forEach(function (box) {
@@ -129,18 +156,24 @@ const description = 'The improvements we ship to Happli every week, from booking
         var status = box.querySelector('.copied');
         var timer = null;
         button.hidden = false;
+        var show = function (message) {
+          status.textContent = message;
+          clearTimeout(timer);
+          timer = setTimeout(function () { status.textContent = ''; }, 4000);
+        };
         button.addEventListener('click', function () {
-          var head = button.getAttribute(button.getAttribute('data-week-start') === now ? 'data-post-head-now' : 'data-post-head-past');
-          var text = head + '\n' + button.getAttribute('data-post-body');
-          var show = function (message) {
-            status.textContent = message;
-            clearTimeout(timer);
-            timer = setTimeout(function () { status.textContent = ''; }, 4000);
-          };
-          copyText(text, button).then(
-            function () { show('Copied. Paste it into Facebook.'); },
-            function () { show('Could not copy on this device.'); }
-          );
+          try {
+            // "This week" is decided now, at the click, not when the page loaded.
+            var now = refresh();
+            var head = button.getAttribute(button.getAttribute('data-week-start') === now ? 'data-post-head-now' : 'data-post-head-past');
+            var text = head + '\n\n' + button.getAttribute('data-post-body');
+            copyText(text, button).then(
+              function () { show('Copied. Paste it into Facebook.'); },
+              function () { show('Could not copy on this device.'); }
+            );
+          } catch (e) {
+            show('Could not copy on this device.');
+          }
         });
       });
     })();
@@ -232,8 +265,13 @@ const description = 'The improvements we ship to Happli every week, from booking
     color: var(--ink);
     overflow-wrap: anywhere;
   }
+  /* A narrow, tall screenshot (a panel or a card) is centered and shown at most 420px wide. Its width and height attributes
+     are its own pixel size, so it is never stretched past them, and they reserve its space before it loads (no layout jump).
+     A wide one fills the card. */
   figure {
     margin: 16px 0 0;
+    display: flex;
+    justify-content: center;
   }
   img {
     display: block;
@@ -241,6 +279,12 @@ const description = 'The improvements we ship to Happli every week, from booking
     height: auto;
     border-radius: var(--radius);
     border: 1px solid var(--line);
+  }
+  figure[hidden] {
+    display: none;
+  }
+  .portrait img {
+    max-width: min(100%, 420px);
   }
   @media (max-width: 700px) {
     .week {

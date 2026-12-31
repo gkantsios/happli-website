@@ -88,16 +88,35 @@ async function readEntries(request: Request, env: ChangelogEnv): Promise<Respons
   }
 }
 
+/** What every changelog image is sent with, whichever store it comes from (R2 below, or the built static file). */
+const IMAGE_HEADERS = {
+  'content-type': 'image/webp',
+  'cache-control': 'public, max-age=31536000, immutable',
+  'x-content-type-options': 'nosniff',
+  'content-security-policy': "default-src 'none'; sandbox",
+};
+
+/**
+ * The static-assets fallback (the backfill images built into dist/changelog/img/) gets the same strict headers as an
+ * R2 one. Applied by worker/index.ts to what env.ASSETS answered, only while the changelog is on, only for a changelog
+ * image path, and only for a 200 or 304 (a 404 is left as the site's own). public/_headers is not used for this: it would
+ * also change the default build's dist/_headers, which must stay identical while the changelog is off. The assets'
+ * own ETag is kept.
+ */
+export function hardenStaticImage(request: Request, env: ChangelogEnv, response: Response): Response {
+  if (!isChangelogEnabled(env)) return response;
+  if (request.method !== 'GET' && request.method !== 'HEAD') return response;
+  if (!IMAGE_PATH_RE.test(new URL(request.url).pathname)) return response;
+  if (response.status !== 200 && response.status !== 304) return response;
+  const headers = new Headers(response.headers);
+  for (const [name, value] of Object.entries(IMAGE_HEADERS)) headers.set(name, value);
+  return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+}
+
 async function serveImage(request: Request, env: ChangelogEnv, hash: string): Promise<Response | null> {
   if (request.method !== 'GET' && request.method !== 'HEAD') return err(405, 'method_not_allowed');
   if (!env.CHANGELOG_IMAGES) return null;
-  const headers = {
-    'content-type': 'image/webp',
-    'cache-control': 'public, max-age=31536000, immutable',
-    etag: `"${hash}"`,
-    'x-content-type-options': 'nosniff',
-    'content-security-policy': "default-src 'none'; sandbox",
-  };
+  const headers = { ...IMAGE_HEADERS, etag: `"${hash}"` };
   if (request.headers.get('if-none-match') === `"${hash}"`) return new Response(null, { status: 304, headers });
   // HEAD reads the metadata only, so no R2 body stream is opened and left unread.
   if (request.method === 'HEAD') {

@@ -1,4 +1,83 @@
 {
-  "$comment": "The curated backfill: public changelog entries from before the automation, each {id, date, text, image?}, checked by Code Review and approved by the owner (changelog PR 4). Merged with the entries read from the Worker's storage; an entry here with the same id as a stored one is replaced by the stored one. Empty until then.",
-  "entries": []
+  "$comment": "The curated backfill: public changelog entries from before the automation, each {id, date, text, image?}, checked by Code Review and approved by the owner (changelog PR 4). Merged with the entries read from the Worker's storage; an entry here with the same id as a stored one is replaced by the stored one. Dates are the New York merge day of the change (a stand-in for the production day). Ids are the first 32 hex of SHA-256('happli-changelog:backfill:v1:' + a short topic key), never the live job's scheme. Images live in src/config/changelog-backfill-images/<sha256>.webp and are served at /changelog/img/<sha256>.webp by the build.",
+  "entries": [
+    {
+      "id": "68aa76b71d8aec7c989c6d675616eef1",
+      "date": "2026-12-30",
+      "text": "Each appointment now shows the exact amount, including cents, for taxes, tips, balances, deposits and refunds."
+    },
+    {
+      "id": "d7803026fbb994128866620ae0d8de6c",
+      "date": "2026-12-30",
+      "text": "Appointments now have more room for forms and larger buttons, so they're easier to manage on your tablet or phone."
+    },
+    {
+      "id": "6650ded4af66e08da18a46b8176e7334",
+      "date": "2026-12-28",
+      "text": "New booking now has a Custom time option, so you can fit clients in at a time that suits you both.",
+      "image": {
+        "src": "/changelog/img/5ac5a2fd13eefe7a3636afb2dc1f15201b0fd081c5ab1f5564977e466d5e9f2e.webp",
+        "alt": "New booking panel with a custom time entered, an outside hours notice and a Book anyway button",
+        "width": 356,
+        "height": 600
+      }
+    },
+    {
+      "id": "130a22ec1c3fc062ce71eb7c640fd7ef",
+      "date": "2026-12-20",
+      "text": "The bell at the top of Happli now lets you know about new online bookings and booking requests, so you can respond to them quickly."
+    },
+    {
+      "id": "cd6e69a0f18798af3cb076b1ac1468ba",
+      "date": "2026-12-17",
+      "text": "Settings now reminds you to add your Google review link and lets you paste it in, so review requests can go out after visits."
+    },
+    {
+      "id": "356ae1956dc47c9c348d0fdfd98eb890",
+      "date": "2026-12-16",
+      "text": "On your phone, you can now use the More menu in an appointment to confirm or cancel it, or mark it as a no-show."
+    },
+    {
+      "id": "5a0e45b58372eae3217556bdbb417bac",
+      "date": "2026-12-12",
+      "text": "On phones, Calendar, Clients and Settings now sit in a tab bar at the bottom of the screen, within easy reach of your thumb."
+    },
+    {
+      "id": "0dc61611936128ff0efb487e6395906f",
+      "date": "2026-12-10",
+      "text": "Your calendar now shows early and late appointments clearly, so you can open, move or drag them like any other booking."
+    },
+    {
+      "id": "7fec97bd269cd95b2bcb68048351d3f8",
+      "date": "2026-12-10",
+      "text": "Reminder, confirmation and rescheduling texts now tell clients that replies to these texts aren't read and explain how to contact your studio."
+    },
+    {
+      "id": "ab0deeb9262c7d0e8bba1405a89615c4",
+      "date": "2026-12-04",
+      "text": "Use the new Print button on Reports to print your sales report or save it as a PDF for your records.",
+      "image": {
+        "src": "/changelog/img/7503bbf7dc7eaac7e493834889e9b2e89096e38e5ee5b9d21c5fb794813b04ba.webp",
+        "alt": "Reports page with Export CSV and the new Print button above the sales numbers",
+        "width": 780,
+        "height": 700
+      }
+    },
+    {
+      "id": "f71d3d5a391d465ca1c7db51b3794f0e",
+      "date": "2026-12-04",
+      "text": "Appointments now show the client's last visit, including the service, the team member and their notes, so you're ready for today's visit.",
+      "image": {
+        "src": "/changelog/img/afd6020f15caf466ec7454414e32ea16ac1fdb129ab663e9d3decd994d26499e.webp",
+        "alt": "Last visit section with the date, service, team member and notes",
+        "width": 710,
+        "height": 740
+      }
+    },
+    {
+      "id": "b3a50c08286f7abf3510a430ee928242",
+      "date": "2026-12-01",
+      "text": "Block time now has an optional End date, so you can close for a holiday or take several days off in one step."
+    }
+  ]
 }

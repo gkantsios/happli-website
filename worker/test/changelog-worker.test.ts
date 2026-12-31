@@ -82,6 +82,76 @@ test('switched off (the default): every changelog route is unclaimed and the Wor
   assert.equal(await img.text(), 'site 404 page');
 });
 
+test('with the changelog on, an image R2 does not have (or no R2 yet) falls through to the static assets, where the built backfill images are', async () => {
+  const hash = 'c'.repeat(64);
+  const path = `/changelog/img/${hash}.webp`;
+  const built = new Response('built image', { headers: { 'content-type': 'image/webp' } });
+  const assets = { fetch: async (req: Request) => (new URL(req.url).pathname === path ? built.clone() : new Response('site 404 page', { status: 404 })) };
+  // R2 bound but without this file
+  const { env } = fakeEnv();
+  assert.equal(await handleChangelog(new Request(`https://gohappli.com${path}`), env), null);
+  assert.equal(await handleChangelog(new Request(`https://gohappli.com${path}`, { method: 'HEAD' }), env), null);
+  assert.equal(await (await worker.fetch(new Request(`https://gohappli.com${path}`), { ...env, ASSETS: assets } as never)).text(), 'built image');
+  // no R2 binding at all (before launch)
+  const noR2: ChangelogEnv = { CHANGELOG_ENABLED: 'true' };
+  assert.equal(await handleChangelog(new Request(`https://gohappli.com${path}`), noR2), null);
+  assert.equal(await (await worker.fetch(new Request(`https://gohappli.com${path}`), { ...noR2, ASSETS: assets } as never)).text(), 'built image');
+  // a file R2 does have is served from R2, not the assets
+  const { env: withFile, r2 } = fakeEnv();
+  r2.set(`img/${hash}.webp`, { bytes: webp(64).buffer, options: {} });
+  assert.equal(await (await worker.fetch(new Request(`https://gohappli.com${path}`), { ...withFile, ASSETS: assets } as never)).arrayBuffer().then((b) => b.byteLength), 64);
+  // an unknown hash is the site's own 404
+  assert.equal((await worker.fetch(new Request(`https://gohappli.com/changelog/img/${'d'.repeat(64)}.webp`), { ...env, ASSETS: assets } as never)).status, 404);
+});
+
+test('a static-fallback image gets the same strict headers as an R2 one; nothing else is touched', async () => {
+  const hash = 'e'.repeat(64);
+  const path = `/changelog/img/${hash}.webp`;
+  const loose = () => new Response('built image', { headers: { 'content-type': 'application/octet-stream', 'cache-control': 'public, max-age=0, must-revalidate', etag: '"asset-etag"', 'content-security-policy': "default-src 'self'" } });
+  const assets = { fetch: async (req: Request) => (new URL(req.url).pathname === path ? loose() : new Response('site 404 page', { status: 404, headers: { 'content-type': 'text/html' } })) };
+  const noR2: ChangelogEnv = { CHANGELOG_ENABLED: 'true' };
+  const strict = (r: Response) => {
+    assert.equal(r.headers.get('content-security-policy'), "default-src 'none'; sandbox");
+    assert.equal(r.headers.get('x-content-type-options'), 'nosniff');
+    assert.equal(r.headers.get('content-type'), 'image/webp');
+    assert.equal(r.headers.get('cache-control'), 'public, max-age=31536000, immutable');
+  };
+  const fromStatic = await worker.fetch(new Request(`https://gohappli.com${path}`), { ...noR2, ASSETS: assets } as never);
+  assert.equal(fromStatic.status, 200);
+  assert.equal(await fromStatic.text(), 'built image');
+  strict(fromStatic);
+  assert.equal(fromStatic.headers.get('etag'), '"asset-etag"');
+  strict(await worker.fetch(new Request(`https://gohappli.com${path}`, { method: 'HEAD' }), { ...noR2, ASSETS: assets } as never));
+  // R2 bound but without the file: still the static file, still strict
+  const { env } = fakeEnv();
+  strict(await worker.fetch(new Request(`https://gohappli.com${path}`), { ...env, ASSETS: assets } as never));
+  // the same headers come from R2
+  const { env: withFile, r2 } = fakeEnv();
+  r2.set(`img/${hash}.webp`, { bytes: webp(64).buffer, options: {} });
+  strict(await worker.fetch(new Request(`https://gohappli.com${path}`), { ...withFile, ASSETS: assets } as never));
+  // a 304 from the assets is hardened too
+  const notModified = { fetch: async () => new Response(null, { status: 304, headers: { etag: '"asset-etag"' } }) };
+  const nm = await worker.fetch(new Request(`https://gohappli.com${path}`), { ...noR2, ASSETS: notModified } as never);
+  assert.equal(nm.status, 304);
+  strict(nm);
+  // a missing image stays the site's own 404, untouched
+  const missing = await worker.fetch(new Request(`https://gohappli.com/changelog/img/${'f'.repeat(64)}.webp`), { ...noR2, ASSETS: assets } as never);
+  assert.equal(missing.status, 404);
+  assert.equal(missing.headers.get('content-type'), 'text/html');
+  assert.equal(missing.headers.get('content-security-policy'), null);
+  // other paths are untouched
+  const page = await worker.fetch(new Request('https://gohappli.com/changelog/'), { ...noR2, ASSETS: { fetch: async () => loose() } } as never);
+  assert.equal(page.headers.get('content-type'), 'application/octet-stream');
+  assert.equal(page.headers.get('content-security-policy'), "default-src 'self'");
+  // switched off: the assets' answer passes through exactly as it was
+  for (const off of [undefined, 'false', 'TRUE']) {
+    const e: ChangelogEnv = off === undefined ? {} : { CHANGELOG_ENABLED: off };
+    const r = await worker.fetch(new Request(`https://gohappli.com${path}`), { ...e, ASSETS: assets } as never);
+    assert.equal(r.headers.get('content-type'), 'application/octet-stream');
+    assert.equal(r.headers.get('content-security-policy'), "default-src 'self'");
+  }
+});
+
 test('write needs POST and a valid GitHub OIDC token; nothing is stored without one', async () => {
   const { env, kv } = fakeEnv();
   assert.equal((await ingest(env, [entry()], undefined, { method: 'GET' })).status, 405);
