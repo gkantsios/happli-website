@@ -2,7 +2,7 @@
 // script first (wrangler.jsonc "run_worker_first"). Anything else that reaches it goes to the assets.
 import { handleWaitlist, type WaitlistEnv } from './waitlist';
 import { syncDemoBookings, type DemoSyncEnv } from './demo-sync';
-import { handleChangelog, type ChangelogEnv } from './changelog';
+import { handleChangelog, hardenStaticImage, type ChangelogEnv } from './changelog';
 
 interface Env extends WaitlistEnv, DemoSyncEnv, ChangelogEnv {
   ASSETS: { fetch(request: Request): Promise<Response> };
@@ -17,7 +17,7 @@ export default {
     const changelog = await handleChangelog(request, env);
     if (changelog) return changelog;
     if (pathname.startsWith('/api/')) return Response.json({ ok: false, code: 'not_found' }, { status: 404 });
-    return env.ASSETS.fetch(request);
+    return hardenStaticImage(request, env, await env.ASSETS.fetch(request));
   },
 
   // Cron (wrangler.jsonc "triggers"): tag new Happli Demo bookings in Kit. See worker/demo-sync.ts.

@@ -85,7 +85,9 @@ test('the default build outputs no changelog page, RSS, images, sitemap entry or
 
 test('with the flag on and fixtures, /changelog/ is built, indexable and titled "What\'s new"', () => {
   const html = read(on, 'changelog/index.html');
-  assert.match(html, /<title>What(&#39;|')s new \| Happli<\/title>/);
+  assert.match(html, /<title>What\u2019s new \| Happli<\/title>/);
+  assert.match(html, /<meta property="og:title" content="What\u2019s new \| Happli"/);
+  assert.match(html, /<meta name="twitter:title" content="What\u2019s new \| Happli"/);
   assert.match(html, /<h1[^>]*>What\u2019s new<\/h1>/);
   assert.doesNotMatch(html, /noindex/);
   assert.match(html, /<link rel="canonical" href="https:\/\/gohappli\.com\/changelog\/">/);
@@ -155,7 +157,7 @@ function el(attrs: Record<string, string> = {}, hidden = false, textContent = ''
   };
   return e;
 }
-function runPage(html: string, opts: { search?: string; now?: string; clipboard?: 'ok' | 'reject' | 'throw' | 'none'; exec?: boolean; clock?: { now: number } } = {}) {
+function runPage(html: string, opts: { images?: 'ok' | 'failed-already' | 'fails-later'; search?: string; now?: string; clipboard?: 'ok' | 'reject' | 'throw' | 'none'; exec?: boolean; clock?: { now: number } } = {}) {
   const attrsOf = (tag: string) => Object.fromEntries([...tag.matchAll(/\s([a-z-]+)="([^"]*)"/g)].map((m) => [m[1], unescapeAttr(m[2])]));
   const weeks: FakeEl[] = [];
   const boxes: { box: FakeEl; button: FakeEl; status: FakeEl }[] = [];
@@ -173,6 +175,12 @@ function runPage(html: string, opts: { search?: string; now?: string; clipboard?
     box.kids['.copied'] = status;
     boxes.push({ box, button, status });
   }
+  const images = [...html.matchAll(/<figure\b[^>]*>\s*(<img\b[^>]*>)/g)].map((m) => {
+    const frame = el();
+    const mode = opts.images ?? 'ok';
+    const img = { ...el(attrsOf(m[1])), parentNode: frame, complete: mode !== 'fails-later', naturalWidth: mode === 'ok' ? 100 : 0 };
+    return { img, frame };
+  });
   const script = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]).find((c) => c.includes('data-post-body'))!;
   assert.ok(script, 'the page script is there');
   const clipboardWrites: string[] = [];
@@ -213,7 +221,7 @@ function runPage(html: string, opts: { search?: string; now?: string; clipboard?
       if (t) t.cleared = true;
     },
     document: {
-      querySelectorAll: (sel: string) => (sel === '.week' ? weeks : sel === '.copy' ? boxes.map((b) => b.box) : []),
+      querySelectorAll: (sel: string) => (sel === '.entry img' ? images.map((i) => i.img) : sel === '.week' ? weeks : sel === '.copy' ? boxes.map((b) => b.box) : []),
       createElement: () => {
         const area = { value: '', style: {} as Record<string, string>, setAttribute() {}, focus() {}, select() {}, setSelectionRange(a: number, b: number) { rec.selection = [a, b]; }, remove() {} };
         const rec: { value: string; selection?: [number, number] } = { value: '' };
@@ -227,7 +235,7 @@ function runPage(html: string, opts: { search?: string; now?: string; clipboard?
     },
   };
   vm.runInNewContext(script, sandbox);
-  return { weeks, boxes, clipboardWrites, areas, timers, docListeners, clock };
+  return { images, weeks, boxes, clipboardWrites, areas, timers, docListeners, clock };
 }
 const flush = () => new Promise((r) => setImmediate(r));
 
@@ -247,6 +255,32 @@ test('by default (no ?share=1) the page script leaves the copy buttons hidden an
   assert.equal(weeks[1].kids['.count'].textContent, '2 improvements that week');
   const later = runPage(html, { now: '2027-01-05T17:00:00Z' });
   assert.equal(later.weeks[0].kids['.count'].textContent, '3 improvements that week');
+});
+
+test('a screenshot that cannot load is hidden with its frame (already failed, or failing later), with or without ?share=1', () => {
+  const html = read(on, 'changelog/index.html');
+  const liveHtml = read(live, 'changelog/index.html');
+  const css = [...liveHtml.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n').replace(/\[data-astro-cid-[a-z0-9]+\]/g, '');
+  assert.ok(css.includes('figure[hidden]{display:none}'), 'a hidden figure is not shown (it is display:flex otherwise)');
+  const figures = (html.match(/<figure\b/g) ?? []).length;
+  for (const search of ['', '?share=1']) {
+    const fine = runPage(html, { search });
+    assert.ok(figures > 0);
+    assert.equal(fine.images.length, figures);
+    for (const { frame } of fine.images) assert.equal(frame.hidden, false);
+    const already = runPage(html, { search, images: 'failed-already' });
+    for (const { frame } of already.images) assert.equal(frame.hidden, true, 'an image that had already failed');
+    const later = runPage(html, { search, images: 'fails-later' });
+    for (const { img, frame } of later.images) {
+      assert.equal(frame.hidden, false, 'not yet failed: still shown');
+      assert.equal(img.handlers.length, 1);
+      img.handlers[0]();
+      assert.equal(frame.hidden, true, 'hidden once it fails');
+    }
+  }
+  // the share buttons still work with a failed image
+  const page = runPage(html, { search: '?share=1', images: 'failed-already' });
+  assert.equal(page.boxes[0].button.handlers.length, 1);
 });
 
 test('with ?share=1 the script reveals every copy button, and only then', () => {

@@ -16,9 +16,9 @@
       "date": "2026-12-28",
       "text": "New booking now has a Custom time option, so you can fit clients in at a time that suits you both.",
       "image": {
-        "src": "/changelog/img/c438b28981d998600c7bbb8b73a47beb444c3198ad90f78a226a7f51b88e4e1f.webp",
+        "src": "/changelog/img/5ac5a2fd13eefe7a3636afb2dc1f15201b0fd081c5ab1f5564977e466d5e9f2e.webp",
         "alt": "New booking panel with a custom time entered, an outside hours notice and a Book anyway button",
-        "width": 365,
+        "width": 356,
         "height": 600
       }
     },
@@ -57,10 +57,10 @@
       "date": "2026-12-04",
       "text": "Use the new Print button on Reports to print your sales report or save it as a PDF for your records.",
       "image": {
-        "src": "/changelog/img/f425d1fc87bdb0a45ad2476e4019e11f8e625b6382bf370267878d253eeb5a02.webp",
+        "src": "/changelog/img/7503bbf7dc7eaac7e493834889e9b2e89096e38e5ee5b9d21c5fb794813b04ba.webp",
         "alt": "Reports page with Export CSV and the new Print button above the sales numbers",
-        "width": 1600,
-        "height": 1025
+        "width": 780,
+        "height": 700
       }
     },
     {
