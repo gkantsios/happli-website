@@ -311,3 +311,19 @@ test('an oversized or non-multipart body is refused after authentication', async
   assert.equal((await post({ headers: { 'content-type': 'application/json' }, body: '{}' }))!.status, 415);
   assert.equal((await post({ headers: { 'content-type': 'multipart/form-data; boundary=x', 'content-length': String(5 * 1024 * 1024) }, body: 'x' }))!.status, 413);
 });
+
+test('a stored (KV) entry that carries a link or headline fails closed on the read path: no entries are served', async () => {
+  for (const bad of [
+    { ...entry(), link: { label: 'App Store', href: 'https://apps.apple.com/us/app/happli/id6839446516' } },
+    { ...entry(), headline: true },
+  ]) {
+    const { env, kv } = fakeEnv();
+    kv.set('entries:v1', JSON.stringify([entry({ id: 'okok0001' }), bad]));
+    const res = (await handleChangelog(new Request('https://gohappli.com/api/changelog/entries'), env))!;
+    assert.equal(res.status, 500);
+    const body = (await res.json()) as Record<string, unknown>;
+    assert.equal(body.code, 'storage_error');
+    assert.equal(body.entries, undefined, 'nothing is served from a store that holds a link');
+    assert.doesNotMatch(JSON.stringify(body), /apps\.apple\.com/);
+  }
+});

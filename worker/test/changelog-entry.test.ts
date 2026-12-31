@@ -129,6 +129,10 @@ test('link allowlist: https on exactly apps.apple.com, nothing else', () => {
     'https://apps.apple.com:8443/us/app/happli/id6839446516',
     'https://apps.apple.com/us/app/happli/id6839446516?x=1',
     'https://apps.apple.com/us/app/happli/id6839446516#top',
+    'https://apps.apple.com/us/app/happli/id6839446516?', // a bare trailing ? or # is dropped by URL parsing, so the raw text is checked
+    'https://apps.apple.com/us/app/happli/id6839446516#',
+    'https://apps.apple.com/us/app/happli/id6839446516/?',
+    'https://apps.apple.com/us/app/happli/id6839446516%3Fx',
     'https://apps.apple.com/',
     'https://apps.apple.com',
     'https://APPS.APPLE.COM/us/app/happli/id6839446516',

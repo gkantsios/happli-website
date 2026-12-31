@@ -105,6 +105,7 @@ const LINK_PATH_RE = /^\/[A-Za-z0-9._~/-]+$/;
 /** The link's href when it is an https URL on an allowed host, exactly as written (no credentials, port, query or fragment); else why not. */
 export function hrefProblem(href: unknown): string | null {
   if (typeof href !== 'string' || href.length > 200) return 'must be a string of at most 200 characters';
+  if (/[?#]/.test(href)) return 'must have no query or fragment'; // the raw text, so a bare trailing ? or # fails too (URL parsing hides those)
   let url: URL;
   try {
     url = new URL(href);

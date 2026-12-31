@@ -28,6 +28,11 @@
       "text": "The bell at the top of Happli now lets you know about new online bookings and booking requests, so you can respond to them quickly."
     },
     {
+      "id": "191d4e8eb579c62592e2d745b2c57153",
+      "date": "2026-12-18",
+      "text": "You can now import clients who already agreed to your marketing emails or texts."
+    },
+    {
       "id": "cd6e69a0f18798af3cb076b1ac1468ba",
       "date": "2026-12-17",
       "text": "Settings now reminds you to add your Google review link and lets you paste it in, so review requests can go out after visits."
@@ -95,11 +100,6 @@
       "text": "Block time now has an optional End date, so you can close for a holiday or take several days off in one step."
     },
     {
-      "id": "d427f0d45e73f58db3683b98b1260890",
-      "date": "2026-11-25",
-      "text": "Clients can now choose email offers separately when they book, and you can import clients who already agreed to your marketing emails or texts."
-    },
-    {
       "id": "69f71672aa1c81fa7c19e30f03fc2337",
       "date": "2026-11-25",
       "text": "Happli on your phone now fits neatly around the top and bottom edges of the screen."
@@ -113,6 +113,11 @@
       "id": "db0066f3cfc290b6be7faac9561d84d3",
       "date": "2026-11-25",
       "text": "The booking Review step now shows the deposit in one short summary line, so clients see a cleaner page."
+    },
+    {
+      "id": "15068db9596ab2f64feae03fba2bd9c9",
+      "date": "2026-11-25",
+      "text": "Clients can now choose email offers separately from texts when they book."
     },
     {
       "id": "8ebebd7551bf79c4dfbbde530a41c5f0",
@@ -138,11 +143,6 @@
       "id": "b9882a7e612e843ae2038bb53bfe055b",
       "date": "2026-11-13",
       "text": "You can now ask to approve online bookings yourself, either for every booking or only for the services you choose."
-    },
-    {
-      "id": "8b93002cfeb7670810197fd5636345e1",
-      "date": "2026-11-13",
-      "text": "When a booking needs your approval, you can now ask the client to save a card, without charging it."
     },
     {
       "id": "5426a3b2117d6cd2989c5d832521ebc3",
