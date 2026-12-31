@@ -9,6 +9,13 @@ const nyFormat = new Intl.DateTimeFormat('en-CA', { timeZone: TIME_ZONE, year: '
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 
+/**
+ * Display typography: a straight apostrophe becomes the curly one (U+2019). Entries are stored as plain ASCII (the validator in
+ * changelog-entry.ts only allows that, like happli-coo's allowlist), so the curly form is applied only when text is shown:
+ * on the page, in the RSS feed and in the copied Facebook post. Applied to text that already passed the validator, never before it.
+ */
+export const typographic = (s: string) => s.replace(/'/g, '\u2019');
+
 const utc = (day: string) => new Date(`${day}T00:00:00Z`);
 const toDay = (d: Date) => d.toISOString().slice(0, 10);
 export const addDays = (day: string, n: number) => toDay(new Date(utc(day).getTime() + n * 86_400_000));
@@ -54,20 +61,21 @@ export function groupByWeek(entries: readonly ChangelogEntry[]): Week[] {
     weeks.set(start, [...(weeks.get(start) ?? []), entry]);
   }
   return [...weeks.entries()]
+    .filter(([, list]) => list.length > 0) // a week with no entry is never shown (and never filled in between)
     .sort(([a], [b]) => (a < b ? 1 : a > b ? -1 : 0))
     .map(([start, list]) => ({ start, label: `Week of ${formatDay(start)}`, entries: list }));
 }
 
-/** "1 improvement shipped this week" / "4 improvements shipped that week". `thisWeek` is true for the current week. */
-export const countText = (n: number, thisWeek: boolean) => `${n} ${n === 1 ? 'improvement' : 'improvements'} shipped ${thisWeek ? 'this week' : 'that week'}`;
+/** "1 improvement this week" / "4 improvements that week". `thisWeek` is true for the current week. */
+export const countText = (n: number, thisWeek: boolean) => `${n} ${n === 1 ? 'improvement' : 'improvements'} ${thisWeek ? 'this week' : 'that week'}`;
 
 /** The first line of the Facebook post: "this week" for the current week, otherwise "for the week of Dec 21". */
 export const postHead = (start: string, thisWeek: boolean) =>
-  thisWeek ? "Here's what's new in Happli this week:" : `Here's what's new in Happli for the week of ${formatDayShort(start)}:`;
+  typographic(thisWeek ? "Here's what's new in Happli this week:" : `Here's what's new in Happli for the week of ${formatDayShort(start)}:`);
 
-/** Everything after the first line of the post. */
+/** Everything after the first line and its blank line: one bullet per entry, a blank line, the link. */
 export const postBody = (entries: readonly ChangelogEntry[]) =>
-  [...entries.map((e) => `- ${e.text}`), `See everything we've shipped: ${CHANGELOG_URL}`].join('\n');
+  [...entries.map((e) => `- ${typographic(e.text)}`), '', typographic(`See everything we've shipped: ${CHANGELOG_URL}`)].join('\n');
 
 /** The text the owner pastes into the Facebook group. */
-export const facebookPost = (entries: readonly ChangelogEntry[], start: string, thisWeek: boolean) => `${postHead(start, thisWeek)}\n${postBody(entries)}`;
+export const facebookPost = (entries: readonly ChangelogEntry[], start: string, thisWeek: boolean) => `${postHead(start, thisWeek)}\n\n${postBody(entries)}`;

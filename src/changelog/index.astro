@@ -1,19 +1,19 @@
 ---
-// /changelog/ "What's new": the improvements shipped to Happli, by week (Monday to Sunday, New York time), newest first.
+// /changelog/ "What's new": the improvements made to Happli, by week (Monday to Sunday, New York time), newest first.
 // Only built when the changelog is on (src/lib/changelog-integration.ts). Every entry is plain text that passed
 // src/lib/changelog-entry.ts and is escaped by Astro; images only come from our own /changelog/img/ path.
 import BaseLayout from '../layouts/BaseLayout.astro';
 import PageIntro from '../components/sections/PageIntro.astro';
 import { breadcrumbs } from '../lib/jsonld';
 import { getChangelog } from '../lib/changelog';
-import { countText, etDay, formatDay, formatDayShort, groupByWeek, postBody, postHead, weekStart } from '../lib/changelog-weeks';
+import { countText, etDay, formatDay, formatDayShort, groupByWeek, postBody, postHead, typographic, weekStart } from '../lib/changelog-weeks';
 
 const { entries } = await getChangelog();
 const weeks = groupByWeek(entries);
 const thisWeek = weekStart(etDay(new Date()));
 
 const title = "What's new | Happli";
-const description = 'The improvements we ship to Happli every week, from booking and checkout to reminders and reports.';
+const description = 'The improvements we make to Happli, from booking and checkout to reminders and reports.';
 ---
 
 <BaseLayout
@@ -23,8 +23,8 @@ const description = 'The improvements we ship to Happli every week, from booking
 >
   <PageIntro
     eyebrow="Changelog"
-    title="What's new"
-    lede="The improvements we ship to Happli, week by week."
+    title={typographic("What's new")}
+    lede="The latest improvements to Happli, week by week."
     cta={false}
   />
   <div class="wrap">
@@ -60,10 +60,10 @@ const description = 'The improvements we ship to Happli every week, from booking
               {week.entries.map((entry) => (
                 <li class="entry" id={entry.id}>
                   <time class="when" datetime={entry.date}>{formatDayShort(etDay(entry.date))}</time>
-                  <p class="text">{entry.text}</p>
+                  <p class="text">{typographic(entry.text)}</p>
                   {entry.image && (
-                    <figure>
-                      <img src={entry.image.src} alt={entry.image.alt} width={entry.image.width} height={entry.image.height} loading="lazy" decoding="async" />
+                    <figure class={entry.image.height > entry.image.width ? 'portrait' : undefined}>
+                      <img src={entry.image.src} alt={typographic(entry.image.alt)} width={entry.image.width} height={entry.image.height} loading="lazy" decoding="async" />
                     </figure>
                   )}
                 </li>
@@ -85,7 +85,7 @@ const description = 'The improvements we ship to Happli every week, from booking
         d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
         return d.toISOString().slice(0, 10);
       };
-      // Sets "N improvements shipped this week / that week" for the moment it is called, and returns that moment's Monday
+      // Sets "N improvements this week / that week" for the moment it is called, and returns that moment's Monday
       // (null if the clock cannot be read; every week then reads as a past one, which is always true).
       var refresh = function () {
         var now = null;
@@ -94,7 +94,7 @@ const description = 'The improvements we ship to Happli every week, from booking
           document.querySelectorAll('.week').forEach(function (section) {
             var count = section.querySelector('.count');
             var n = Number(count.getAttribute('data-count'));
-            count.textContent = n + (n === 1 ? ' improvement' : ' improvements') + ' shipped ' + (section.getAttribute('data-week-start') === now ? 'this week' : 'that week');
+            count.textContent = n + (n === 1 ? ' improvement' : ' improvements') + ' ' + (section.getAttribute('data-week-start') === now ? 'this week' : 'that week');
           });
         } catch (e) {}
         return now;
@@ -157,7 +157,7 @@ const description = 'The improvements we ship to Happli every week, from booking
             // "This week" is decided now, at the click, not when the page loaded.
             var now = refresh();
             var head = button.getAttribute(button.getAttribute('data-week-start') === now ? 'data-post-head-now' : 'data-post-head-past');
-            var text = head + '\n' + button.getAttribute('data-post-body');
+            var text = head + '\n\n' + button.getAttribute('data-post-body');
             copyText(text, button).then(
               function () { show('Copied. Paste it into Facebook.'); },
               function () { show('Could not copy on this device.'); }
@@ -256,8 +256,13 @@ const description = 'The improvements we ship to Happli every week, from booking
     color: var(--ink);
     overflow-wrap: anywhere;
   }
+  /* A narrow, tall screenshot (a panel or a card) is centered and shown at most 420px wide. Its width and height attributes
+     are its own pixel size, so it is never stretched past them, and they reserve its space before it loads (no layout jump).
+     A wide one fills the card. */
   figure {
     margin: 16px 0 0;
+    display: flex;
+    justify-content: center;
   }
   img {
     display: block;
@@ -265,6 +270,9 @@ const description = 'The improvements we ship to Happli every week, from booking
     height: auto;
     border-radius: var(--radius);
     border: 1px solid var(--line);
+  }
+  .portrait img {
+    max-width: min(100%, 420px);
   }
   @media (max-width: 700px) {
     .week {

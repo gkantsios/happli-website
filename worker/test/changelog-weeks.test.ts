@@ -1,7 +1,7 @@
 // Weeks (Monday to Sunday, New York time) and the Facebook post, from src/lib/changelog-weeks.ts. Run with `npm test`.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { countText, etDay, facebookPost, groupByWeek, postHead, weekStart } from '../../src/lib/changelog-weeks.ts';
+import { countText, etDay, facebookPost, groupByWeek, postHead, typographic, weekStart } from '../../src/lib/changelog-weeks.ts';
 import type { ChangelogEntry } from '../../src/lib/changelog-entry.ts';
 
 const e = (id: string, date: string, text = `Entry number ${id} is now live.`): ChangelogEntry => ({ id, date, text });
@@ -43,27 +43,44 @@ test('entries group into weeks, newest week first and newest entry first', () =>
 });
 
 test('the count says "this week" for the current week and counts every entry', () => {
-  assert.equal(countText(1, true), '1 improvement shipped this week');
-  assert.equal(countText(4, true), '4 improvements shipped this week');
-  assert.equal(countText(4, false), '4 improvements shipped that week');
+  assert.equal(countText(1, true), '1 improvement this week');
+  assert.equal(countText(4, true), '4 improvements this week');
+  assert.equal(countText(4, false), '4 improvements that week');
 });
 
-test('the Facebook post has exactly the agreed format', () => {
+test('the Facebook post has exactly the agreed format: opening line, blank line, bullets, blank line, link', () => {
   const entries = [e('a0000001', '2026-12-30', 'Book at a custom time.'), e('a0000002', '2026-12-29', 'See exact cents for taxes and tips.')];
   assert.equal(
     facebookPost(entries, '2026-12-28', true),
     [
-      "Here's what's new in Happli this week:",
+      'Here\u2019s what\u2019s new in Happli this week:',
+      '',
       '- Book at a custom time.',
       '- See exact cents for taxes and tips.',
-      "See everything we've shipped: https://gohappli.com/changelog/",
+      '',
+      'See everything we\u2019ve shipped: https://gohappli.com/changelog/',
     ].join('\n'),
   );
 });
 
 test('a past week names its Monday instead of saying "this week"', () => {
-  assert.equal(postHead('2026-12-21', false), "Here's what's new in Happli for the week of Dec 21:");
-  assert.equal(postHead('2027-01-04', false), "Here's what's new in Happli for the week of Jan 4:");
-  assert.equal(postHead('2026-12-28', true), "Here's what's new in Happli this week:");
-  assert.equal(facebookPost([e('a0000001', '2026-12-22', 'Book at a custom time.')], '2026-12-21', false).split('\n')[0], "Here's what's new in Happli for the week of Dec 21:");
+  assert.equal(postHead('2026-12-21', false), 'Here\u2019s what\u2019s new in Happli for the week of Dec 21:');
+  assert.equal(postHead('2027-01-04', false), 'Here\u2019s what\u2019s new in Happli for the week of Jan 4:');
+  assert.equal(postHead('2026-12-28', true), 'Here\u2019s what\u2019s new in Happli this week:');
+  assert.equal(facebookPost([e('a0000001', '2026-12-22', 'Book at a custom time.')], '2026-12-21', false).split('\n')[0], 'Here\u2019s what\u2019s new in Happli for the week of Dec 21:');
+});
+
+test('typography: a straight apostrophe is shown curly, in the post too, and nothing else changes', () => {
+  assert.equal(typographic("Here's what's new, don't"), 'Here\u2019s what\u2019s new, don\u2019t');
+  assert.equal(typographic('No apostrophes - 100% plain: (a) & b?'), 'No apostrophes - 100% plain: (a) & b?');
+  const post = facebookPost([e('a0000001', '2026-12-22', "They're easier to manage.")], '2026-12-21', false);
+  assert.ok(post.includes('- They\u2019re easier to manage.'));
+  assert.doesNotMatch(post, /'/);
+});
+
+test('a week with no entry is never shown and never filled in between two weeks that have some', () => {
+  const weeks = groupByWeek([e('a0000001', '2026-12-28', 'Book at a custom time.'), e('a0000002', '2026-12-20', 'See exact cents for taxes.')]);
+  assert.deepEqual(weeks.map((w) => w.start), ['2026-12-28', '2026-12-14']);
+  assert.ok(!weeks.some((w) => w.start === '2026-12-21'));
+  assert.ok(weeks.every((w) => w.entries.length > 0));
 });

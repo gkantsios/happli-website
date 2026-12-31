@@ -2,35 +2,30 @@
   "$comment": "The curated backfill: public changelog entries from before the automation, each {id, date, text, image?}, checked by Code Review and approved by the owner (changelog PR 4). Merged with the entries read from the Worker's storage; an entry here with the same id as a stored one is replaced by the stored one. Dates are the New York merge day of the change (a stand-in for the production day). Ids are the first 32 hex of SHA-256('happli-changelog:backfill:v1:' + a short topic key), never the live job's scheme. Images live in src/config/changelog-backfill-images/<sha256>.webp and are served at /changelog/img/<sha256>.webp by the build.",
   "entries": [
     {
-      "id": "493fc9b32667ac59ad0b8be9db8ff2f4",
-      "date": "2026-12-30",
-      "text": "The booking page now shows a clear error on the phone field when a guest enters an invalid phone number."
-    },
-    {
       "id": "68aa76b71d8aec7c989c6d675616eef1",
       "date": "2026-12-30",
-      "text": "The appointment drawer now shows exact cents for taxes, tips, balances, deposits and refunds, instead of rounding to whole dollars."
+      "text": "Each appointment now shows the exact amount, including cents, for taxes, tips, balances, deposits and refunds."
     },
     {
       "id": "d7803026fbb994128866620ae0d8de6c",
       "date": "2026-12-30",
-      "text": "The appointment drawer now fits tablets and phones better, with no white band at the bottom, more room for forms and bigger tap targets."
+      "text": "Appointments now have more room for forms and larger buttons, so they're easier to manage on your tablet or phone."
     },
     {
       "id": "6650ded4af66e08da18a46b8176e7334",
       "date": "2026-12-28",
-      "text": "New Booking now has a Custom time option, so you can book a time that is not in the list and confirm it with Book anyway.",
+      "text": "New booking now has a Custom time option, so you can fit clients in at a time that suits you both.",
       "image": {
-        "src": "/changelog/img/fbb180decb65c192e555d520552f07f73a8e2a5db9a74a8d4e507bf848932159.webp",
-        "alt": "New Booking panel with a custom time entered and an outside hours notice with a Book anyway button",
-        "width": 1280,
-        "height": 1100
+        "src": "/changelog/img/c438b28981d998600c7bbb8b73a47beb444c3198ad90f78a226a7f51b88e4e1f.webp",
+        "alt": "New booking panel with a custom time entered, an outside hours notice and a Book anyway button",
+        "width": 365,
+        "height": 600
       }
     },
     {
       "id": "130a22ec1c3fc062ce71eb7c640fd7ef",
       "date": "2026-12-20",
-      "text": "The top bar now has a bell that lists new online bookings and booking requests, with an unread count."
+      "text": "The bell at the top of Happli now lets you know about new online bookings and booking requests, so you can respond to them quickly."
     },
     {
       "id": "cd6e69a0f18798af3cb076b1ac1468ba",
@@ -40,17 +35,7 @@
     {
       "id": "356ae1956dc47c9c348d0fdfd98eb890",
       "date": "2026-12-16",
-      "text": "On phones, the More menu in an appointment now shows all its choices, including Confirm, Cancel and No-show."
-    },
-    {
-      "id": "ca3dfbb470814d4bcd57059473ff3139",
-      "date": "2026-12-16",
-      "text": "Fixed an error that could stop a client's profile from opening when its Came from source was a website or a social channel."
-    },
-    {
-      "id": "37ea1ff2f9280b577468f92d22d9bd3c",
-      "date": "2026-12-12",
-      "text": "The phone Calendar's week strip no longer runs off the right edge of the screen, so Saturday shows in full."
+      "text": "On your phone, you can now use the More menu in an appointment to confirm or cancel it, or mark it as a no-show."
     },
     {
       "id": "5a0e45b58372eae3217556bdbb417bac",
@@ -60,22 +45,17 @@
     {
       "id": "0dc61611936128ff0efb487e6395906f",
       "date": "2026-12-10",
-      "text": "Appointments booked outside your open hours are no longer hidden under the grey Off shading, so you can open, move and drag them."
+      "text": "Your calendar now shows early and late appointments clearly, so you can open, move or drag them like any other booking."
     },
     {
       "id": "7fec97bd269cd95b2bcb68048351d3f8",
       "date": "2026-12-10",
-      "text": "Reminder, confirmation and moved-appointment texts now end with a line saying replies are not read and how to reach the studio."
-    },
-    {
-      "id": "e7e8f50db0c66f9bad7114879a00ae19",
-      "date": "2026-12-10",
-      "text": "Default confirmation, cancellation, moved and win-back texts now use plain punctuation, so fewer of them split into extra text messages."
+      "text": "Reminder, confirmation and rescheduling texts now tell clients that replies to these texts aren't read and explain how to contact your studio."
     },
     {
       "id": "ab0deeb9262c7d0e8bba1405a89615c4",
       "date": "2026-12-04",
-      "text": "You can now print the sales report, or save it as a PDF, with a new Print button on Reports.",
+      "text": "Use the new Print button on Reports to print your sales report or save it as a PDF for your records.",
       "image": {
         "src": "/changelog/img/f425d1fc87bdb0a45ad2476e4019e11f8e625b6382bf370267878d253eeb5a02.webp",
         "alt": "Reports page with Export CSV and the new Print button above the sales numbers",
@@ -86,29 +66,18 @@
     {
       "id": "f71d3d5a391d465ca1c7db51b3794f0e",
       "date": "2026-12-04",
-      "text": "Appointments now show the client's last visit, with the service, who they saw and the notes, so you can see what was done last time.",
+      "text": "Appointments now show the client's last visit, including the service, the team member and their notes, so you're ready for today's visit.",
       "image": {
-        "src": "/changelog/img/d4ad60ea1e6cfb4effd88c78b74092fd7914131d1ae72a930b03d2547c9727c6.webp",
-        "alt": "Appointment drawer with a Last visit section showing the service, team member and notes",
-        "width": 1600,
-        "height": 1750
+        "src": "/changelog/img/afd6020f15caf466ec7454414e32ea16ac1fdb129ab663e9d3decd994d26499e.webp",
+        "alt": "Last visit section with the date, service, team member and notes",
+        "width": 710,
+        "height": 740
       }
-    },
-    {
-      "id": "5c188ee3ff63c7568e9fa91032e292c2",
-      "date": "2026-12-01",
-      "text": "On phones, each message in Settings now stacks its name, description and switch, so the text is easy to read."
     },
     {
       "id": "b3a50c08286f7abf3510a430ee928242",
       "date": "2026-12-01",
-      "text": "Block time now has an optional End date, so you can save a closure that starts in the evening and runs across several days.",
-      "image": {
-        "src": "/changelog/img/0b80bf7b31ad1b6396f2ec61353b34b022beafe82279ebf39f2acc65722661f9.webp",
-        "alt": "Block time form with a start date, an optional end date, and start and end times",
-        "width": 303,
-        "height": 677
-      }
+      "text": "Block time now has an optional End date, so you can close for a holiday or take several days off in one step."
     }
   ]
 }

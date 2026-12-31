@@ -86,7 +86,7 @@ test('the default build outputs no changelog page, RSS, images, sitemap entry or
 test('with the flag on and fixtures, /changelog/ is built, indexable and titled "What\'s new"', () => {
   const html = read(on, 'changelog/index.html');
   assert.match(html, /<title>What(&#39;|')s new \| Happli<\/title>/);
-  assert.match(html, /<h1[^>]*>What(&#39;|')s new<\/h1>/);
+  assert.match(html, /<h1[^>]*>What\u2019s new<\/h1>/);
   assert.doesNotMatch(html, /noindex/);
   assert.match(html, /<link rel="canonical" href="https:\/\/gohappli\.com\/changelog\/">/);
   const ld = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1]));
@@ -99,9 +99,9 @@ test('weeks run newest first with their published count; the copy tools are ther
   const weeks = [...html.matchAll(/<section class="week"[^>]*data-week-start="([^"]+)"[^>]*>([\s\S]*?)<\/section>/g)];
   assert.deepEqual(weeks.map((w) => w[1]), ['2026-12-28', '2026-12-21', '2026-12-14']);
   const counts = weeks.map((w) => text(w[2].match(/<p class="count"[^>]*>([\s\S]*?)<\/p>/)![1]));
-  assert.match(counts[0], /^3 improvements shipped (this|that) week$/);
-  assert.equal(counts[1], '2 improvements shipped that week');
-  assert.equal(counts[2], '3 improvements shipped that week');
+  assert.match(counts[0], /^3 improvements (this|that) week$/);
+  assert.equal(counts[1], '2 improvements that week');
+  assert.equal(counts[2], '3 improvements that week');
   for (const w of weeks) {
     // Default state: the wrapper and the button carry the hidden attribute in the HTML, so no visitor sees them
     // unless the script reveals them (which it does only for ?share=1, tested below).
@@ -243,10 +243,10 @@ test('by default (no ?share=1) the page script leaves the copy buttons hidden an
   }
   // the "this week" wording still refreshes without share
   const { weeks } = runPage(html, { now: '2026-12-30T17:00:00Z' });
-  assert.equal(weeks[0].kids['.count'].textContent, '3 improvements shipped this week');
-  assert.equal(weeks[1].kids['.count'].textContent, '2 improvements shipped that week');
+  assert.equal(weeks[0].kids['.count'].textContent, '3 improvements this week');
+  assert.equal(weeks[1].kids['.count'].textContent, '2 improvements that week');
   const later = runPage(html, { now: '2027-01-05T17:00:00Z' });
-  assert.equal(later.weeks[0].kids['.count'].textContent, '3 improvements shipped that week');
+  assert.equal(later.weeks[0].kids['.count'].textContent, '3 improvements that week');
 });
 
 test('with ?share=1 the script reveals every copy button, and only then', () => {
@@ -270,16 +270,16 @@ test('a copied post says "this week" for the current week and "the week of <Mond
   await flush();
   assert.equal(
     page.clipboardWrites[0],
-    ["Here's what's new in Happli this week:", '- Book an appointment at a custom time that is not in the time list.', '- See exact cents for taxes, tips, balances and refunds.', '- Manage appointments more easily on phones, tablets and computers.', "See everything we've shipped: https://gohappli.com/changelog/"].join('\n'),
+    ['Here\u2019s what\u2019s new in Happli this week:', '', '- Book an appointment at a custom time that is not in the time list.', '- See exact cents for taxes, tips, balances and refunds.', '- Manage appointments more easily on phones, tablets and computers.', '', 'See everything we\u2019ve shipped: https://gohappli.com/changelog/'].join('\n'),
   );
-  assert.equal(page.clipboardWrites[1].split('\n')[0], "Here's what's new in Happli for the week of Dec 21:");
+  assert.equal(page.clipboardWrites[1].split('\n')[0], 'Here\u2019s what\u2019s new in Happli for the week of Dec 21:');
   assert.ok(page.clipboardWrites[1].includes('- Review gift cards & packages in one place.'));
   assert.equal(page.boxes[0].status.textContent, 'Copied. Paste it into Facebook.');
   // a week later the same page describes the old current week by its date
   const next = runPage(html, { search: '?share=1', now: '2027-01-05T17:00:00Z' });
   next.boxes[0].button.handlers[0]();
   await flush();
-  assert.equal(next.clipboardWrites[0].split('\n')[0], "Here's what's new in Happli for the week of Dec 28:");
+  assert.equal(next.clipboardWrites[0].split('\n')[0], 'Here\u2019s what\u2019s new in Happli for the week of Dec 28:');
 });
 
 test('if the clipboard API rejects the script tries the textarea fallback before reporting failure', async () => {
@@ -288,7 +288,7 @@ test('if the clipboard API rejects the script tries the textarea fallback before
   ok.boxes[0].button.handlers[0]();
   await flush();
   assert.equal(ok.areas.length, 1, 'the fallback ran');
-  assert.ok(ok.areas[0].value.startsWith("Here's what's new in Happli this week:\n"));
+  assert.ok(ok.areas[0].value.startsWith('Here\u2019s what\u2019s new in Happli this week:\n\n'));
   assert.deepEqual(ok.areas[0].selection, [0, ok.areas[0].value.length], 'setSelectionRange for older iOS');
   assert.equal(ok.boxes[0].button.focused, 1, 'focus returns to the button');
   assert.equal(ok.boxes[0].status.textContent, 'Copied. Paste it into Facebook.');
@@ -323,29 +323,29 @@ test('"this week" is decided at the click: a page left open across Monday midnig
   const clock = { now: 0 };
   const page = runPage(html, { search: '?share=1', now: '2026-12-28T04:30:00Z', clock });
   const count = (i: number) => page.weeks[i].kids['.count'].textContent;
-  assert.equal(count(1), '2 improvements shipped this week');
-  assert.equal(count(0), '3 improvements shipped that week');
+  assert.equal(count(1), '2 improvements this week');
+  assert.equal(count(0), '3 improvements that week');
   // Click before midnight: Dec 21 is "this week".
   page.boxes[1].button.handlers[0]();
   await flush();
-  assert.equal(page.clipboardWrites[0].split('\n')[0], "Here's what's new in Happli this week:");
+  assert.equal(page.clipboardWrites[0].split('\n')[0], 'Here\u2019s what\u2019s new in Happli this week:');
   // Midnight passes with the page still open (12:30 AM Monday Dec 28, New York). Nothing re-ran by itself.
   clock.now = Date.parse('2026-12-28T05:30:00Z');
-  assert.equal(count(1), '2 improvements shipped this week', 'no timer: the label is only refreshed when something happens');
+  assert.equal(count(1), '2 improvements this week', 'no timer: the label is only refreshed when something happens');
   page.boxes[1].button.handlers[0]();
   await flush();
-  assert.equal(page.clipboardWrites[1].split('\n')[0], "Here's what's new in Happli for the week of Dec 21:", 'the old week is now a past week');
-  assert.equal(count(1), '2 improvements shipped that week', 'the count label follows the click');
-  assert.equal(count(0), '3 improvements shipped this week', 'and the new current week says so');
+  assert.equal(page.clipboardWrites[1].split('\n')[0], 'Here\u2019s what\u2019s new in Happli for the week of Dec 21:', 'the old week is now a past week');
+  assert.equal(count(1), '2 improvements that week', 'the count label follows the click');
+  assert.equal(count(0), '3 improvements this week', 'and the new current week says so');
   page.boxes[0].button.handlers[0]();
   await flush();
-  assert.equal(page.clipboardWrites[2].split('\n')[0], "Here's what's new in Happli this week:");
+  assert.equal(page.clipboardWrites[2].split('\n')[0], 'Here\u2019s what\u2019s new in Happli this week:');
   // Not just at the click: coming back to the tab refreshes the labels too.
   clock.now = Date.parse('2027-01-04T17:00:00Z');
-  assert.equal(count(0), '3 improvements shipped this week');
+  assert.equal(count(0), '3 improvements this week');
   assert.equal(page.docListeners.visibilitychange?.length, 1);
   page.docListeners.visibilitychange[0]();
-  assert.equal(count(0), '3 improvements shipped that week');
+  assert.equal(count(0), '3 improvements that week');
 });
 
 test('a clipboard call that throws straight away still ends in a message, never a silent failure', async () => {
@@ -384,7 +384,7 @@ test('text is escaped and the one image is lazy, sized, has alt text and comes f
 
 test('the RSS feed lists every entry, newest first, with the image and alt text', () => {
   const rss = read(on, 'changelog/rss.xml');
-  assert.match(rss, /<title>What&apos;s new in Happli<\/title>/);
+  assert.match(rss, /<title>What\u2019s new in Happli<\/title>/);
   assert.equal([...rss.matchAll(/<item>/g)].length, 8);
   const links = [...rss.matchAll(/<item><title>[^<]*<\/title><link>([^<]*)<\/link>/g)].map((m) => m[1]);
   assert.equal(links[0], 'https://gohappli.com/changelog/#fx-7c1e9a40');
@@ -405,11 +405,11 @@ test('a live build reads the real backfill: every entry renders, newest first, i
   const rendered = [...html.matchAll(/<li class="entry" id="([a-f0-9]{32})"[^>]*>([\s\S]*?)<\/li>/g)];
   assert.deepEqual(rendered.map((m) => m[1]), expected.map((e) => e.id));
   for (const [i, m] of rendered.entries()) {
-    assert.equal(text(m[2].match(/<p class="text"[^>]*>([\s\S]*?)<\/p>/)![1]), expected[i].text);
+    assert.equal(text(m[2].match(/<p class="text"[^>]*>([\s\S]*?)<\/p>/)![1]), expected[i].text.replace(/'/g, '\u2019'));
     assert.match(m[2], new RegExp(`<time class="when" datetime="${expected[i].date}"[^>]*>`));
   }
   const weeks = [...html.matchAll(/<section class="week"[^>]*data-week-start="([^"]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(weeks, ['2026-12-28', '2026-12-14', '2026-12-07', '2026-11-30']);
+  assert.deepEqual(weeks, ['2026-12-28', '2026-12-14', '2026-12-07', '2026-11-30'], 'the week of Dec 21 has no entry, so it is not shown');
   assert.doesNotMatch(html, /FIXTURE|fx-[0-9a-f]{8}|e678c23b|githubusercontent|user-attachments/);
   assert.equal([...html.matchAll(/<li class="entry"/g)].length, backfill.entries.length);
 });
@@ -449,6 +449,45 @@ test('a stored entry is added to the backfill by a live build, and a stored one 
     assert.doesNotMatch(html, new RegExp(replaced.text.slice(0, 30)));
   } finally {
     rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('a live build shows curly apostrophes everywhere visitors read text, and the stored data stays plain ASCII', () => {
+  const html = read(live, 'changelog/index.html');
+  const withApostrophe = backfill.entries.filter((e) => e.text.includes("'"));
+  assert.ok(withApostrophe.length >= 2, 'the backfill has apostrophes to show');
+  for (const e of withApostrophe) {
+    assert.match(html, new RegExp(e.text.replace(/'/g, '\u2019').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')), e.id);
+    assert.ok(!html.includes(e.text.replace(/&/g, '&#38;')), 'no straight version of the entry on the page');
+  }
+  assert.match(html, /<h1[^>]*>What\u2019s new<\/h1>/);
+  // the copy tool's attributes carry the curly wording too (the copied post is built from them)
+  assert.match(html, /data-post-head-now="Here\u2019s what\u2019s new in Happli this week:"/);
+  assert.match(html, /data-post-head-past="Here\u2019s what\u2019s new in Happli for the week of Dec 28:"/);
+  assert.ok(/data-post-body="[^"]*We\u2019re|you\u2019re|they\u2019re|replies to these texts aren\u2019t|client\u2019s/i.test(html));
+  assert.match(html, /See everything we\u2019ve shipped: https:\/\/gohappli\.com\/changelog\//);
+  assert.doesNotMatch(html.slice(html.indexOf('<main'), html.indexOf('</main>')).replace(/<script[\s\S]*?<\/script>/g, ''), /\w'\w/, 'no straight apostrophe left in the main text');
+  for (const e of backfill.entries) assert.ok(!e.text.includes('\u2019') && !(e.image?.alt ?? '').includes('\u2019'), 'storage stays ASCII');
+  const rss = read(live, 'changelog/rss.xml');
+  assert.match(rss, /<title>What\u2019s new in Happli<\/title>/);
+  for (const e of withApostrophe) assert.ok(rss.includes(e.text.replace(/'/g, '\u2019')), `rss: ${e.id}`);
+  assert.doesNotMatch(rss, /\w(&apos;|')\w/, 'no straight apostrophe in the feed text');
+});
+
+test('narrow images are centered, never stretched past their own pixels and reserve their space; the wide one fills the card', () => {
+  const html = read(live, 'changelog/index.html');
+  const css = [...html.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n').replace(/\[data-astro-cid-[a-z0-9]+\]/g, '');
+  // the minifier reorders declarations, so each rule is read by its selector and its declarations checked one by one
+  const rule = (selector: string) => css.match(new RegExp(`(?:^|\\})${selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\{([^}]*)\\}`))?.[1]?.split(';') ?? [];
+  for (const d of ['display:flex', 'justify-content:center']) assert.ok(rule('figure').includes(d), `figure ${d}`);
+  for (const d of ['max-width:100%', 'height:auto']) assert.ok(rule('img').includes(d), `img ${d}`);
+  assert.ok(!rule('img').includes('width:auto'), 'the width attribute stays in charge, so the space is reserved before the image loads');
+  assert.ok(rule('.portrait img').includes('max-width:min(100%,420px)'));
+  for (const e of backfill.entries) {
+    if (!('image' in e) || !e.image) continue;
+    const fig = html.match(new RegExp(`<figure([^>]*)>\\s*<img[^>]*src="${e.image.src}"`));
+    assert.ok(fig, e.id);
+    assert.equal(/class="portrait"/.test(fig[1]), e.image.height > e.image.width, `${e.id} portrait class`);
   }
 });
 
