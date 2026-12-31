@@ -1,16 +1,19 @@
 ---
 // /changelog/ "What's new": the improvements made to Happli, by week (Monday to Sunday, New York time), newest first.
 // Only built when the changelog is on (src/lib/changelog-integration.ts). Every entry is plain text that passed
-// src/lib/changelog-entry.ts and is escaped by Astro; images only come from our own /changelog/img/ path.
+// src/lib/changelog-entry.ts and is escaped by Astro; images only come from our own /changelog/img/ path. The one link an
+// entry may carry (a backfill entry's button, https on apps.apple.com only) is validated at build time, never from storage.
 import BaseLayout from '../layouts/BaseLayout.astro';
 import PageIntro from '../components/sections/PageIntro.astro';
 import { breadcrumbs } from '../lib/jsonld';
 import { getChangelog } from '../lib/changelog';
-import { countText, etDay, formatDay, formatDayShort, groupByWeek, postBody, postHead, typographic, weekStart } from '../lib/changelog-weeks';
+import { countText, etDay, formatDay, formatDayShort, groupByWeek, postBody, postHead, showNewTag, typographic, weekStart } from '../lib/changelog-weeks';
 
 const { entries } = await getChangelog();
 const weeks = groupByWeek(entries);
 const thisWeek = weekStart(etDay(new Date()));
+// The "New" tag's clock: the build's New York day. CHANGELOG_BUILD_DATE (YYYY-MM-DD) only pins it for tests.
+const today = etDay(process.env.CHANGELOG_BUILD_DATE ?? new Date());
 
 const title = typographic("What's new | Happli");
 const description = 'The improvements we make to Happli, from booking and checkout to reminders and reports.';
@@ -58,9 +61,17 @@ const description = 'The improvements we make to Happli, from booking and checko
             </header>
             <ol class="entries">
               {week.entries.map((entry) => (
-                <li class="entry" id={entry.id}>
-                  <time class="when" datetime={entry.date}>{formatDayShort(etDay(entry.date))}</time>
+                <li class:list={['entry', { headline: entry.headline }]} id={entry.id}>
+                  <div class="meta">
+                    <time class="when" datetime={entry.date}>{formatDayShort(etDay(entry.date))}</time>
+                    {showNewTag(entry, today) && <span class="new">New</span>}
+                  </div>
                   <p class="text">{typographic(entry.text)}</p>
+                  {entry.link && (
+                    <a class="btn btn-ghost entry-link" href={entry.link.href} rel="noopener" aria-label={`${entry.link.label}: ${typographic(entry.text)}`}>
+                      {entry.link.label}
+                    </a>
+                  )}
                   {entry.image && (
                     <figure class={entry.image.height > entry.image.width ? 'portrait' : undefined}>
                       <img src={entry.image.src} alt={typographic(entry.image.alt)} width={entry.image.width} height={entry.image.height} loading="lazy" decoding="async" />
@@ -249,6 +260,11 @@ const description = 'The improvements we make to Happli, from booking and checko
     background: var(--surface);
     border: 1px solid var(--line);
   }
+  .meta {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
   .when {
     display: block;
     font-family: var(--sans);
@@ -257,6 +273,29 @@ const description = 'The improvements we make to Happli, from booking and checko
     letter-spacing: 0.08em;
     text-transform: uppercase;
     color: var(--muted);
+  }
+  /* The headline entry (pinned first in its week): a coral edge and a small "New" tag, nothing louder. */
+  .entry.headline {
+    border-color: var(--coral);
+    box-shadow: inset 3px 0 0 var(--coral);
+  }
+  .new {
+    padding: 2px 8px;
+    border-radius: var(--radius-pill);
+    background: var(--coral-soft);
+    color: var(--coral-ink);
+    font-family: var(--sans);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    line-height: 1.4;
+  }
+  .entry-link {
+    margin-top: 14px;
+    min-height: 44px;
+    padding: 0 20px;
+    font-size: 14px;
   }
   .text {
     margin-top: 6px;

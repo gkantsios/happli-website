@@ -6,25 +6,100 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import sharp from 'sharp';
-import { IMAGE_SRC_RE, MAX_IMAGE_BYTES, MAX_IMAGE_WIDTH, parseEntries, textProblem } from '../../src/lib/changelog-entry.ts';
+import { IMAGE_SRC_RE, MAX_IMAGE_BYTES, MAX_IMAGE_WIDTH, parseEntries, parseEntry, textProblem } from '../../src/lib/changelog-entry.ts';
+import { facebookPost, groupByWeek } from '../../src/lib/changelog-weeks.ts';
 import { loadChangelog } from '../../src/lib/changelog.ts';
 import backfill from '../../src/config/changelog-backfill.json' with { type: 'json' };
 import removals from '../../src/config/changelog-removals.json' with { type: 'json' };
 import fixtures from '../../src/config/changelog-fixtures.json' with { type: 'json' };
 
 const imageDir = new URL('../../src/config/changelog-backfill-images/', import.meta.url);
-const parsed = parseEntries(backfill.entries);
+const parsed = parseEntries(backfill.entries, Number.POSITIVE_INFINITY, { backfill: true });
 assert.ok(parsed.ok, parsed.ok ? '' : parsed.error);
 const entries = parsed.value;
 
 test('the backfill is not empty and every entry passes the Worker validator', () => {
-  assert.ok(entries.length >= 10);
-  assert.equal(parseEntries(backfill.entries, 2000).ok, true);
+  assert.equal(entries.length, 28, '12 from December plus 16 from November and December');
+  assert.equal(parseEntries(backfill.entries, 2000, { backfill: true }).ok, true);
   assert.equal(new Set(entries.map((e) => e.text)).size, entries.length, 'no two entries say the same thing');
 });
 
-test('every backfill date is a plain December 2026 day (the New York merge day, never a timestamp)', () => {
-  for (const e of entries) assert.match(e.date, /^2026-12-(0[1-9]|[12]\d|3[01])$/, e.id);
+test('every backfill date is a plain November or December 2026 day (the New York merge day, never a timestamp)', () => {
+  for (const e of entries) assert.match(e.date, /^2026-(?:11-(?:0[2-9]|[12]\d|30)|12-(?:0[1-9]|[12]\d|3[01]))$/, e.id);
+});
+
+// The 12 December entries approved in the first backfill: their ids must never change (a stored entry with the same id replaces one).
+const DECEMBER_IDS = [
+  '68aa76b71d8aec7c989c6d675616eef1', 'd7803026fbb994128866620ae0d8de6c', '6650ded4af66e08da18a46b8176e7334', '130a22ec1c3fc062ce71eb7c640fd7ef',
+  'cd6e69a0f18798af3cb076b1ac1468ba', '356ae1956dc47c9c348d0fdfd98eb890', '5a0e45b58372eae3217556bdbb417bac', '0dc61611936128ff0efb487e6395906f',
+  '7fec97bd269cd95b2bcb68048351d3f8', 'ab0deeb9262c7d0e8bba1405a89615c4', 'f71d3d5a391d465ca1c7db51b3794f0e', 'b3a50c08286f7abf3510a430ee928242',
+];
+// The 16 later entries: each id is SHA-256("happli-changelog:backfill:v1:" + its topic key), first 32 hex, so the key reproduces the id.
+const NEW_TOPICS: Record<string, string> = {
+  'visit-notes-edit-delete': '2026-11-04',
+  'retail-products-supplies': '2026-11-05',
+  'booking-page-texting-terms-link': '2026-11-10',
+  'booking-approval-per-service': '2026-11-13',
+  'website-chat-own-site': '2026-11-13',
+  'google-review-replies': '2026-11-23',
+  'studio-ai-switch': '2026-11-23',
+  'leads-in-marketing': '2026-11-23',
+  'website-tab-and-settings': '2026-11-24',
+  'email-offers-separate-from-texts': '2026-11-25',
+  'import-marketing-consent-clients': '2026-12-18',
+  'phone-safe-area-edges': '2026-11-25',
+  'six-digit-sign-in-code': '2026-11-25',
+  'booking-review-deposit-summary': '2026-11-25',
+  'settings-links-and-billing-cards': '2026-12-08',
+  'iphone-app-on-app-store': '2026-12-16',
+};
+const idFor = (key: string) => createHash('sha256').update(`happli-changelog:backfill:v1:${key}`).digest('hex').slice(0, 32);
+
+test('ids are unique and stable: the 12 December ids are unchanged and each new id is the hash of its topic key', () => {
+  assert.equal(new Set(entries.map((e) => e.id)).size, entries.length, 'no id twice');
+  for (const id of DECEMBER_IDS) assert.ok(entries.some((e) => e.id === id), `December entry ${id} is still there`);
+  assert.equal(entries.length, DECEMBER_IDS.length + Object.keys(NEW_TOPICS).length);
+  for (const [key, date] of Object.entries(NEW_TOPICS)) {
+    const entry = entries.find((e) => e.id === idFor(key));
+    assert.ok(entry, `topic ${key}`);
+    assert.equal(entry.date, date, `${key} date`);
+    assert.ok(!DECEMBER_IDS.includes(entry.id));
+  }
+});
+
+test('the iPhone app entry is the one headline: pinned first in its week, with one App Store button and nothing else linked', () => {
+  const withLink = entries.filter((e) => e.link);
+  const headlines = entries.filter((e) => e.headline);
+  assert.deepEqual(withLink.map((e) => e.id), [idFor('iphone-app-on-app-store')]);
+  assert.deepEqual(headlines.map((e) => e.id), [idFor('iphone-app-on-app-store')]);
+  assert.deepEqual(withLink[0]!.link, { label: 'App Store', href: 'https://apps.apple.com/us/app/happli/id6839446516' });
+  assert.equal(withLink[0]!.date, '2026-12-16');
+  const week = groupByWeek(entries).find((w) => w.start === '2026-12-14')!;
+  assert.equal(week.entries[0]!.id, withLink[0]!.id, 'first in its week although the week has newer entries');
+  assert.ok(week.entries.length > 1);
+});
+
+test('the new entries fall in the right New York weeks, including the November ones, and past-week Facebook posts say "the week of"', () => {
+  const weeks = groupByWeek(entries);
+  assert.deepEqual(weeks.map((w) => w.start), ['2026-12-28', '2026-12-14', '2026-12-07', '2026-11-30', '2026-11-23', '2026-11-09', '2026-11-02']);
+  const nov23 = weeks.find((w) => w.start === '2026-11-23')!;
+  assert.equal(nov23.entries.length, 8);
+  const nov2 = weeks.find((w) => w.start === '2026-11-02')!;
+  assert.deepEqual(nov2.entries.map((e) => e.id), [idFor('retail-products-supplies'), idFor('visit-notes-edit-delete')]);
+  const post = facebookPost(nov2.entries, nov2.start, false);
+  assert.match(post, /^Here\u2019s what\u2019s new in Happli for the week of Nov 2:\n\n- You can now sell retail products at checkout/);
+  assert.match(post, /\n- You can now edit or delete a visit note, and notes are easier to read/);
+  assert.match(post, /\n\nSee everything we\u2019ve shipped: https:\/\/gohappli\.com\/changelog\/$/);
+  assert.doesNotMatch(post, /apps\.apple\.com/, 'the post is the plain sentences; the page and feed carry the button');
+});
+
+test('a link or headline is accepted only from the backfill file, never from the Worker or storage', () => {
+  const headline = entries.find((e) => e.headline)!;
+  assert.equal(parseEntry(headline, { backfill: true }).ok, true);
+  assert.equal(parseEntry(headline).ok, false, 'the Worker validator rejects an entry with a link');
+  assert.equal(parseEntry({ ...headline, link: undefined }).ok, false, 'and one with only the headline mark');
+  assert.equal(parseEntries([headline]).ok, false);
+  assert.equal(parseEntry({ id: headline.id, date: headline.date, text: headline.text }).ok, true);
 });
 
 test('ids are 32 lowercase hex characters (SHA-256 of "happli-changelog:backfill:v1:" + a topic key), never the live job\'s scheme or a PR number', () => {

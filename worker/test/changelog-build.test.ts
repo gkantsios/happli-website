@@ -11,6 +11,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, 
 import { join } from 'node:path';
 import vm from 'node:vm';
 import backfill from '../../src/config/changelog-backfill.json' with { type: 'json' };
+import { groupByWeek } from '../../src/lib/changelog-weeks.ts';
 
 const root = new URL('../../', import.meta.url).pathname;
 const FIXTURE_HASH = 'e678c23b67a1f19b5426352047b023503d12609604cae61e4ba7d3d107162d7b';
@@ -40,13 +41,13 @@ const text = (s: string) => s.replace(/<[^>]*>/g, '').replace(/&#39;|&apos;/g, "
 
 // The real thing, as launch will run it: flag on, source "live", reading the Worker's entries (here a local stand-in that
 // has nothing stored yet) and the checked-in backfill, not the fixtures. Async, so the stand-in can answer while Astro builds.
-async function buildLiveWithBackfill(stored: unknown[] = []) {
+async function buildLiveWithBackfill(stored: unknown[] = [], buildDate = '2026-12-31') {
   const server = createServer((_req, res) => res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ entries: stored })));
   await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
   const port = (server.address() as { port: number }).port;
   mkdirSync(join(root, 'node_modules/.cache'), { recursive: true });
   const out = mkdtempSync(join(root, 'node_modules/.cache/happli-changelog-'));
-  const env: Record<string, string | undefined> = { ...process.env, CHANGELOG_ENABLED: 'true', CHANGELOG_DATA_URL: `http://127.0.0.1:${port}/api/changelog/entries` };
+  const env: Record<string, string | undefined> = { ...process.env, CHANGELOG_ENABLED: 'true', CHANGELOG_DATA_URL: `http://127.0.0.1:${port}/api/changelog/entries`, CHANGELOG_BUILD_DATE: buildDate };
   for (const name of ['CHANGELOG_SOURCE', 'WORKERS_CI', 'CF_PAGES']) delete env[name];
   try {
     await new Promise<void>((resolve, reject) => execFile(join(root, 'node_modules/.bin/astro'), ['build', '--outDir', out], { cwd: root, env }, (e) => (e ? reject(e) : resolve())));
@@ -435,17 +436,37 @@ test('the sitemap lists /changelog/ with the day of its newest entry, and it is 
 
 test('a live build reads the real backfill: every entry renders, newest first, in its New York week, and no fixture leaks in', () => {
   const html = read(live, 'changelog/index.html');
-  const expected = [...backfill.entries].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : a.id < b.id ? -1 : 1));
-  const rendered = [...html.matchAll(/<li class="entry" id="([a-f0-9]{32})"[^>]*>([\s\S]*?)<\/li>/g)];
+  // Newest week first; inside a week newest first, except that the headline entry is pinned first.
+  const expected = groupByWeek(backfill.entries as never).flatMap((w) => w.entries);
+  const rendered = [...html.matchAll(/<li class="entry(?: headline)?" id="([a-f0-9]{32})"[^>]*>([\s\S]*?)<\/li>/g)];
   assert.deepEqual(rendered.map((m) => m[1]), expected.map((e) => e.id));
   for (const [i, m] of rendered.entries()) {
     assert.equal(text(m[2].match(/<p class="text"[^>]*>([\s\S]*?)<\/p>/)![1]), expected[i].text.replace(/'/g, '\u2019'));
     assert.match(m[2], new RegExp(`<time class="when" datetime="${expected[i].date}"[^>]*>`));
   }
   const weeks = [...html.matchAll(/<section class="week"[^>]*data-week-start="([^"]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(weeks, ['2026-12-28', '2026-12-14', '2026-12-07', '2026-11-30'], 'the week of Dec 21 has no entry, so it is not shown');
+  assert.deepEqual(weeks, ['2026-12-28', '2026-12-14', '2026-12-07', '2026-11-30', '2026-11-23', '2026-11-09', '2026-11-02'], 'the weeks of Dec 21 and Nov 16 have no entry, so they are not shown');
   assert.doesNotMatch(html, /FIXTURE|fx-[0-9a-f]{8}|e678c23b|githubusercontent|user-attachments/);
-  assert.equal([...html.matchAll(/<li class="entry"/g)].length, backfill.entries.length);
+  assert.equal([...html.matchAll(/<li class="entry(?: headline)?"/g)].length, backfill.entries.length);
+  assert.equal(backfill.entries.length, 28);
+});
+
+test('a live build shows the iPhone app headline first in its week with a "New" tag and one App Store button', () => {
+  const html = read(live, 'changelog/index.html');
+  const week = html.match(/<section class="week"[^>]*data-week-start="2026-12-14"[\s\S]*?<\/section>/)![0];
+  const first = week.match(/<li class="([^"]*)" id="([a-f0-9]{32})"/)!;
+  assert.equal(first[1], 'entry headline');
+  assert.equal(first[2], backfill.entries.find((e) => 'headline' in e)!.id);
+  const item = week.match(/<li class="entry headline"[\s\S]*?<\/li>/)![0];
+  assert.match(item, /<span class="new"[^>]*>New<\/span>/);
+  const anchors = [...html.matchAll(/<a\b[^>]*href="https:\/\/apps\.apple\.com[^"]*"[^>]*>/g)].map((m) => m[0]);
+  assert.equal(anchors.length, 1, 'one App Store link on the page');
+  assert.match(anchors[0]!, /href="https:\/\/apps\.apple\.com\/us\/app\/happli\/id6839446516"/);
+  assert.match(anchors[0]!, /rel="noopener"/);
+  assert.match(anchors[0]!, /aria-label="App Store: The Happli iPhone app is now on the App Store/);
+  assert.match(item, />\s*App Store\s*<\/a>/);
+  assert.equal([...html.matchAll(/class="new"/g)].length, 1, 'only the headline is tagged');
+  assert.doesNotMatch(html.replace(anchors[0]!, ''), /apps\.apple\.com/, 'no other link or mention of the store');
 });
 
 test('a live build serves each backfill image at /changelog/img/<sha256>.webp from dist, exactly the checked-in bytes, and no other image', () => {
@@ -466,6 +487,14 @@ test('a live build serves each backfill image at /changelog/img/<sha256>.webp fr
 test('a live build lists every backfill entry in the feed and dates the sitemap entry by the newest one', () => {
   const rss = read(live, 'changelog/rss.xml');
   assert.equal([...rss.matchAll(/<item>/g)].length, backfill.entries.length);
+  assert.equal([...rss.matchAll(/<item>/g)].length, 28);
+  // the App Store link is in the headline item's description text and its HTML content, and nowhere else
+  const items = rss.split('<item>').slice(1);
+  const withStore = items.filter((i) => i.includes('apps.apple.com'));
+  assert.equal(withStore.length, 1);
+  assert.match(withStore[0]!, /<description>[^<]*App Store: https:\/\/apps\.apple\.com\/us\/app\/happli\/id6839446516<\/description>/);
+  // content:encoded is escaped HTML
+  assert.match(withStore[0]!, /&lt;a href=&quot;https:\/\/apps\.apple\.com\/us\/app\/happli\/id6839446516&quot; rel=&quot;noopener&quot;&gt;App Store&lt;\/a&gt;/);
   assert.match(sitemap(live), /<loc>https:\/\/gohappli\.com\/changelog\/<\/loc><lastmod>2026-12-30T00:00:00\.000Z<\/lastmod>/);
 });
 
@@ -477,7 +506,7 @@ test('a stored entry is added to the backfill by a live build, and a stored one 
   ]);
   try {
     const html = read(dir, 'changelog/index.html');
-    assert.equal([...html.matchAll(/<li class="entry"/g)].length, backfill.entries.length + 1);
+    assert.equal([...html.matchAll(/<li class="entry(?: headline)?"/g)].length, backfill.entries.length + 1);
     assert.match(html, /A brand new change that shipped after launch\./);
     assert.match(html, /The stored wording of this entry wins here\./);
     assert.doesNotMatch(html, new RegExp(replaced.text.slice(0, 30)));
@@ -540,4 +569,20 @@ test('the build stops, rather than ship a half-empty page, when the live entries
 test('fixtures are refused on a Cloudflare build', () => {
   const { failed } = build({ CHANGELOG_ENABLED: 'true', CHANGELOG_SOURCE: 'fixtures', WORKERS_CI: '1' }, true);
   assert.match(failed, /previews and tests only/);
+});
+
+test('the "New" tag is decided at build time: present through day 30 after the headline entry, gone after', async () => {
+  const tagged = (html: string) => [...html.matchAll(/<span class="new"[^>]*>New<\/span>/g)].length;
+  const on30 = await buildLiveWithBackfill([], '2027-01-15');
+  const off31 = await buildLiveWithBackfill([], '2027-01-16');
+  try {
+    assert.equal(tagged(read(on30, 'changelog/index.html')), 1);
+    const late = read(off31, 'changelog/index.html');
+    assert.equal(tagged(late), 0);
+    assert.match(late, /<li class="entry headline"/, 'the headline stays pinned and keeps its App Store button; only the tag is time-limited');
+    assert.match(late, /href="https:\/\/apps\.apple\.com\//);
+  } finally {
+    rmSync(on30, { recursive: true, force: true });
+    rmSync(off31, { recursive: true, force: true });
+  }
 });

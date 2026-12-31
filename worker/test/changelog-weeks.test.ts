@@ -1,7 +1,7 @@
 // Weeks (Monday to Sunday, New York time) and the Facebook post, from src/lib/changelog-weeks.ts. Run with `npm test`.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { countText, etDay, facebookPost, groupByWeek, postHead, typographic, weekStart } from '../../src/lib/changelog-weeks.ts';
+import { countText, etDay, facebookPost, groupByWeek, postHead, showNewTag, typographic, weekStart } from '../../src/lib/changelog-weeks.ts';
 import type { ChangelogEntry } from '../../src/lib/changelog-entry.ts';
 
 const e = (id: string, date: string, text = `Entry number ${id} is now live.`): ChangelogEntry => ({ id, date, text });
@@ -83,4 +83,25 @@ test('a week with no entry is never shown and never filled in between two weeks 
   assert.deepEqual(weeks.map((w) => w.start), ['2026-12-28', '2026-12-14']);
   assert.ok(!weeks.some((w) => w.start === '2026-12-21'));
   assert.ok(weeks.every((w) => w.entries.length > 0));
+});
+
+test('a headline entry comes first in its week, the others stay newest first, and other weeks are unaffected', () => {
+  const headline: ChangelogEntry = { ...e('h0000001', '2026-12-16T10:00:00Z'), headline: true };
+  const weeks = groupByWeek([e('a0000001', '2026-12-20T10:00:00Z'), headline, e('b0000001', '2026-12-17T10:00:00Z'), e('c0000001', '2026-12-08T10:00:00Z')]);
+  assert.deepEqual(weeks.map((w) => [w.start, w.entries.map((x) => x.id)]), [
+    ['2026-12-14', ['h0000001', 'a0000001', 'b0000001']],
+    ['2026-12-07', ['c0000001']],
+  ]);
+});
+
+test('the "New" tag shows for a headline only while the build day is 0 to 30 New York days after the entry day', () => {
+  const h = { date: '2026-12-16', headline: true as const };
+  assert.equal(showNewTag(h, '2026-12-16'), true, 'the same day');
+  assert.equal(showNewTag(h, '2026-12-31'), true);
+  assert.equal(showNewTag(h, '2027-01-15'), true, 'day 30 still shows');
+  assert.equal(showNewTag(h, '2027-01-16'), false, 'day 31 does not');
+  assert.equal(showNewTag(h, '2026-12-15'), false, 'an entry dated after the build is not new yet');
+  assert.equal(showNewTag({ date: '2026-12-16' }, '2026-12-17'), false, 'not a headline: never tagged');
+  assert.equal(showNewTag({ date: '2026-12-16T03:00:00Z', headline: true }, '2027-01-14'), true, 'a timestamp counts by its New York day (Dec 15)');
+  assert.equal(showNewTag({ date: '2026-12-16T03:00:00Z', headline: true }, '2027-01-15'), false);
 });

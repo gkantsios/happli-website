@@ -210,6 +210,8 @@ test('text is re-checked: URLs, emails, phones, markup, extra fields and duplica
     entry({ id: 'PR 701' }),
     entry({ date: 'soon' }),
     entry({ author: 'someone' }),
+    entry({ link: { label: 'App Store', href: 'https://apps.apple.com/us/app/happli/id6839446516' } }), // links exist only in the checked-in backfill
+    entry({ headline: true }),
     entry({ image: { src: 'https://evil.example/x.webp', alt: 'Sample appointment screen with demo data', width: 10, height: 10 } }),
   ]) {
     const res = await ingest(env, [bad]);
@@ -308,4 +310,20 @@ test('an oversized or non-multipart body is refused after authentication', async
   const post = (init: RequestInit) => handleChangelog(new Request(`https://gohappli.com${INGEST_PATH}`, { method: 'POST', headers: { authorization: auth, ...(init.headers as object) }, body: init.body }), env, { keys, now: () => NOW });
   assert.equal((await post({ headers: { 'content-type': 'application/json' }, body: '{}' }))!.status, 415);
   assert.equal((await post({ headers: { 'content-type': 'multipart/form-data; boundary=x', 'content-length': String(5 * 1024 * 1024) }, body: 'x' }))!.status, 413);
+});
+
+test('a stored (KV) entry that carries a link or headline fails closed on the read path: no entries are served', async () => {
+  for (const bad of [
+    { ...entry(), link: { label: 'App Store', href: 'https://apps.apple.com/us/app/happli/id6839446516' } },
+    { ...entry(), headline: true },
+  ]) {
+    const { env, kv } = fakeEnv();
+    kv.set('entries:v1', JSON.stringify([entry({ id: 'okok0001' }), bad]));
+    const res = (await handleChangelog(new Request('https://gohappli.com/api/changelog/entries'), env))!;
+    assert.equal(res.status, 500);
+    const body = (await res.json()) as Record<string, unknown>;
+    assert.equal(body.code, 'storage_error');
+    assert.equal(body.entries, undefined, 'nothing is served from a store that holds a link');
+    assert.doesNotMatch(JSON.stringify(body), /apps\.apple\.com/);
+  }
 });

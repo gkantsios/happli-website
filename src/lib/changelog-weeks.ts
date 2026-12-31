@@ -53,7 +53,7 @@ export type Week = {
   entries: ChangelogEntry[];
 };
 
-/** Entries grouped by New York week, newest week first and newest entry first inside a week. */
+/** Entries grouped by New York week, newest week first and newest entry first inside a week (a headline entry first of all in its week). */
 export function groupByWeek(entries: readonly ChangelogEntry[]): Week[] {
   const weeks = new Map<string, ChangelogEntry[]>();
   for (const entry of [...entries].sort(byNewest)) {
@@ -63,7 +63,7 @@ export function groupByWeek(entries: readonly ChangelogEntry[]): Week[] {
   return [...weeks.entries()]
     .filter(([, list]) => list.length > 0) // a week with no entry is never shown (and never filled in between)
     .sort(([a], [b]) => (a < b ? 1 : a > b ? -1 : 0))
-    .map(([start, list]) => ({ start, label: `Week of ${formatDay(start)}`, entries: list }));
+    .map(([start, list]) => ({ start, label: `Week of ${formatDay(start)}`, entries: [...list].sort((a, b) => Number(!!b.headline) - Number(!!a.headline)) })); // stable: the rest stays newest first
 }
 
 /** "1 improvement this week" / "4 improvements that week". `thisWeek` is true for the current week. */
@@ -79,3 +79,16 @@ export const postBody = (entries: readonly ChangelogEntry[]) =>
 
 /** The text the owner pastes into the Facebook group. */
 export const facebookPost = (entries: readonly ChangelogEntry[], start: string, thisWeek: boolean) => `${postHead(start, thisWeek)}\n\n${postBody(entries)}`;
+
+/** The "New" tag on a headline entry shows for this many days after the entry's date. */
+export const NEW_TAG_DAYS = 30;
+
+/**
+ * True for a headline entry while `today` (the build's New York day, YYYY-MM-DD) is 0 to 30 days after the entry's New York day. The site rebuilds on
+ * every publish, so the tag is decided at build time and drops off at the first build after the window. Never true for an entry that is not a headline.
+ */
+export function showNewTag(entry: Pick<ChangelogEntry, 'date' | 'headline'>, today: string): boolean {
+  if (!entry.headline) return false;
+  const age = (utc(today).getTime() - utc(etDay(entry.date)).getTime()) / 86_400_000;
+  return age >= 0 && age <= NEW_TAG_DAYS;
+}

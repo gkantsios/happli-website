@@ -17,8 +17,16 @@ export const IMAGE_SRC_RE = /^\/changelog\/img\/([a-f0-9]{64})\.webp$/;
 export const imageSrcFor = (hash: string) => `/changelog/img/${hash}.webp`;
 
 export type ChangelogImage = { src: string; alt: string; width: number; height: number };
-/** date: ISO 8601, the first confirmed production deploy. id: opaque, stable, never a PR number. */
-export type ChangelogEntry = { id: string; date: string; text: string; image?: ChangelogImage };
+/** A button after the entry's text. Only the curated backfill may carry one (see ParseOptions); a stored entry never does. */
+export type ChangelogLink = { label: string; href: string };
+/**
+ * date: ISO 8601, the first confirmed production deploy. id: opaque, stable, never a PR number.
+ * link and headline exist only on the curated backfill's entries (parseEntry with { backfill: true }); the Worker and the
+ * read of its stored entries never accept them, so a published (KV) entry stays link-free.
+ */
+export type ChangelogEntry = { id: string; date: string; text: string; image?: ChangelogImage; link?: ChangelogLink; headline?: true };
+/** backfill: true only for the checked-in backfill file. Allows the `link` and `headline` fields. */
+export type ParseOptions = { backfill?: boolean };
 
 export type Parsed<T> = { ok: true; value: T } | { ok: false; error: string };
 const fail = (error: string): { ok: false; error: string } => ({ ok: false, error });
@@ -89,9 +97,41 @@ export function parseImage(raw: unknown): Parsed<ChangelogImage> {
   return { ok: true, value: { src, alt: alt as string, width, height } };
 }
 
-/** One entry, strictly: unknown fields, a bad id or date, bad text, or a bad image all reject it. */
-export function parseEntry(raw: unknown): Parsed<ChangelogEntry> {
-  if (!isObject(raw) || !hasOnly(raw, ['id', 'date', 'text', 'image'])) return fail('entry has unknown fields');
+/** The only hosts a link may point to, over https. Exactly these names: no subdomain, no other port, no look-alike. */
+export const LINK_HOSTS: readonly string[] = ['apps.apple.com'];
+const LINK_LABEL_RE = /^[A-Za-z0-9][A-Za-z0-9 ]{0,28}[A-Za-z0-9]$/;
+const LINK_PATH_RE = /^\/[A-Za-z0-9._~/-]+$/;
+
+/** The link's href when it is an https URL on an allowed host, exactly as written (no credentials, port, query or fragment); else why not. */
+export function hrefProblem(href: unknown): string | null {
+  if (typeof href !== 'string' || href.length > 200) return 'must be a string of at most 200 characters';
+  if (/[?#]/.test(href)) return 'must have no query or fragment'; // the raw text, so a bare trailing ? or # fails too (URL parsing hides those)
+  let url: URL;
+  try {
+    url = new URL(href);
+  } catch {
+    return 'is not a URL';
+  }
+  if (url.protocol !== 'https:') return 'must use https';
+  if (!LINK_HOSTS.includes(url.hostname)) return `must be on ${LINK_HOSTS.join(' or ')}`;
+  if (url.port !== '' || url.username !== '' || url.password !== '') return 'must have no port or credentials';
+  if (url.search !== '' || url.hash !== '') return 'must have no query or fragment';
+  if (!LINK_PATH_RE.test(url.pathname) || url.href !== href) return 'must be a plain, canonical URL';
+  return null;
+}
+
+export function parseLink(raw: unknown): Parsed<ChangelogLink> {
+  if (!isObject(raw) || !hasOnly(raw, ['label', 'href']) || Object.keys(raw).length !== 2) return fail('link must have only a label and an href');
+  const { label, href } = raw;
+  if (typeof label !== 'string' || !LINK_LABEL_RE.test(label) || label.includes('  ')) return fail('link label must be 2 to 30 plain letters, digits and single spaces');
+  const problem = hrefProblem(href);
+  if (problem) return fail(`link href ${problem}`);
+  return { ok: true, value: { label, href: href as string } };
+}
+
+/** One entry, strictly: unknown fields, a bad id or date, bad text, or a bad image all reject it. `link` and `headline` are unknown fields unless options.backfill. */
+export function parseEntry(raw: unknown, options: ParseOptions = {}): Parsed<ChangelogEntry> {
+  if (!isObject(raw) || !hasOnly(raw, options.backfill ? ['id', 'date', 'text', 'image', 'link', 'headline'] : ['id', 'date', 'text', 'image'])) return fail('entry has unknown fields');
   if (typeof raw.id !== 'string' || !ID_RE.test(raw.id)) return fail('entry id must be 6 to 64 characters of a-z, 0-9 and -');
   if (!isIsoDate(raw.date)) return fail('entry date must be an ISO 8601 date');
   const problem = textProblem(raw.text);
@@ -102,17 +142,26 @@ export function parseEntry(raw: unknown): Parsed<ChangelogEntry> {
     if (!image.ok) return image;
     entry.image = image.value;
   }
+  if (raw.link !== undefined) {
+    const link = parseLink(raw.link);
+    if (!link.ok) return link;
+    entry.link = link.value;
+  }
+  if (raw.headline !== undefined) {
+    if (raw.headline !== true) return fail('entry headline must be true when present');
+    entry.headline = true;
+  }
   return { ok: true, value: entry };
 }
 
 /** A list of entries with no duplicate ids. */
-export function parseEntries(raw: unknown, max = Number.POSITIVE_INFINITY): Parsed<ChangelogEntry[]> {
+export function parseEntries(raw: unknown, max = Number.POSITIVE_INFINITY, options: ParseOptions = {}): Parsed<ChangelogEntry[]> {
   if (!Array.isArray(raw)) return fail('entries must be a list');
   if (raw.length > max) return fail(`at most ${max} entries`);
   const seen = new Set<string>();
   const out: ChangelogEntry[] = [];
   for (const item of raw) {
-    const entry = parseEntry(item);
+    const entry = parseEntry(item, options);
     if (!entry.ok) return entry;
     if (seen.has(entry.value.id)) return fail('two entries share an id');
     seen.add(entry.value.id);
