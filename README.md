@@ -39,7 +39,7 @@ npm run build && npx wrangler deploy --dry-run
 | `src/content/blog/`, `src/content/compare/` | Markdown posts |
 | `public/` | Files served as-is: logos, favicons (`favicon.ico` is made by `node scripts/generate-favicon.mjs`), `robots.txt`, the default social image, `_redirects` (Cloudflare edge redirects) |
 | `wrangler.jsonc` | Cloudflare Worker config: the Worker `happli-website` serves `dist/` as static assets and runs `worker/` only for `/api/*` |
-| `worker/` | The Worker script: `POST /api/waitlist` (the Marketing add-on waitlist on /pricing/; see below) and the changelog's storage routes (off; see "What's new changelog") |
+| `worker/` | The Worker script: `POST /api/waitlist` (the Marketing add-on waitlist on /pricing/; see below) and the changelog's storage routes (on in the Worker; see "What's new changelog") |
 | `src/changelog/` | The "What's new" page and its RSS feed. Not in `src/pages/` on purpose: they are added to the build only when the changelog is on |
 | `TODO.md` | Launch blockers, claims to confirm and placeholders to fill |
 
@@ -204,11 +204,13 @@ npx wrangler dev --var TURNSTILE_SECRET_KEY:1x0000000000000000000000000000000AA 
 
 `npm test` runs the Worker tests. They mock `fetch`, so nothing reaches Kit or Cloudflare.
 
-## What's new changelog (/changelog/), OFF by default
+## What's new changelog (/changelog/)
 
-A public, weekly "What's new" page with an RSS feed and a per-week "Copy Facebook post" button. The plan: a happli-coo GitHub Action filters merged, deployed pull requests, and writes only sanitized one-line entries (and an optional WebP screenshot) to this site's Worker, which stores them in Cloudflare KV and R2. The site build reads them back from the Worker. No GitHub token or private-repo access exists in this repo or its build. This repo holds the read side, the page and the (disabled) write endpoint; the Action is a separate change.
+A public, weekly "What's new" page with an RSS feed and a per-week "Copy Facebook post" button. The plan: a happli-coo GitHub Action filters merged, deployed pull requests, and writes only sanitized one-line entries (and an optional WebP screenshot) to this site's Worker, which stores them in Cloudflare KV and R2. The site build reads them back from the Worker. No GitHub token or private-repo access exists in this repo or its build. This repo holds the read side, the page and the write endpoint; the Action is a separate change.
 
-**It is off until launch.** Without `CHANGELOG_ENABLED=true` in the build, the build has no `/changelog/` page, no RSS, no sitemap entry and no footer or roadmap link (`src/lib/changelog-flag.ts`; `worker/test/changelog-build.test.ts` pins this), and the Worker's `CHANGELOG_ENABLED` var (`wrangler.jsonc`, `"false"`) makes its changelog routes answer exactly as if they did not exist.
+**Two switches, both named `CHANGELOG_ENABLED`.** The Worker var in `wrangler.jsonc` is `"true"`, so the Worker's changelog routes (write, read, image) are live, backed by the bindings `CHANGELOG_KV` (Workers KV namespace `happli-changelog`, id `0e7972f7a79c45178b2f5427815d4910`) and `CHANGELOG_IMAGES` (R2 bucket `happli-changelog-images`), both declared in `wrangler.jsonc`. The page is controlled separately by the **build** variable: without `CHANGELOG_ENABLED=true` in the build, the build has no `/changelog/` page, no RSS, no sitemap entry and no footer or roadmap link (`src/lib/changelog-flag.ts`; `worker/test/changelog-build.test.ts` pins this). So the page is published only by a build that has the build variable, and it is not set yet (last open steps in the checklist below). If the Worker var is set to anything but `"true"`, its changelog routes answer exactly as if they did not exist.
+
+**Empty storage is fine.** With the bindings present and nothing stored yet (no `entries:v1` key), `GET /api/changelog/entries` answers `200` with `{"entries":[]}`, so the first build with the changelog on shows the curated backfill only (`worker/test/changelog-worker.test.ts` pins this). Only a missing binding gives `503`.
 
 | Piece | Where |
 |---|---|
@@ -234,12 +236,11 @@ A public, weekly "What's new" page with an RSS feed and a per-week "Copy Faceboo
 
 **Previews and tests** render with the checked-in fixtures (invented sample lines and a drawn sample image, never published): `CHANGELOG_ENABLED=true CHANGELOG_SOURCE=fixtures npm run dev` (or `build`). Fixtures refuse to run on Cloudflare's build servers.
 
-**Launch checklist (nothing here is created yet):**
+**Launch checklist:**
 
-1. Create one Workers KV namespace and one R2 bucket named `happli-changelog-images` (Cloudflare dashboard, same account as the Worker).
-2. Add to `wrangler.jsonc`: `"kv_namespaces": [{ "binding": "CHANGELOG_KV", "id": "<namespace id>" }]` and `"r2_buckets": [{ "binding": "CHANGELOG_IMAGES", "bucket_name": "happli-changelog-images" }]`. They are not declared today because a binding to a resource that does not exist would fail every deploy.
-3. Set the Worker var `CHANGELOG_ENABLED` to `"true"` in `wrangler.jsonc` and add a **Build** variable `CHANGELOG_ENABLED=true` (Settings → Build → Variables).
-4. Add a Cloudflare deploy hook for the happli-coo Action to call after it writes.
+1. ~~Create one Workers KV namespace and one R2 bucket.~~ Done: KV namespace `happli-changelog` (id `0e7972f7a79c45178b2f5427815d4910`) and R2 bucket `happli-changelog-images`, same account as the Worker.
+2. ~~Declare the bindings in `wrangler.jsonc`.~~ Done: `"kv_namespaces": [{ "binding": "CHANGELOG_KV", "id": "0e7972f7a79c45178b2f5427815d4910" }]` and `"r2_buckets": [{ "binding": "CHANGELOG_IMAGES", "bucket_name": "happli-changelog-images" }]`.
+3. Worker var: ~~set `CHANGELOG_ENABLED` to `"true"` in `wrangler.jsonc`~~ done. **Still open:** add the **Build** variable `CHANGELOG_ENABLED=true` (Settings → Build → Variables). This is what publishes the page.
+4. ~~Add a Cloudflare deploy hook for the happli-coo Action to call after it writes.~~ Done: the deploy hook `changelog-publish` (branch `main`) exists. Its URL is a secret: it lives only in the happli-coo secret `CHANGELOG_DEPLOY_HOOK_URL` and never in this repo.
 5. In happli-coo (Settings, Secrets and variables, Actions): secrets `CHANGELOG_VERSION_TOKEN` (the same value is set on the Railway production web service) and `CHANGELOG_DEPLOY_HOOK_URL`; variables `CHANGELOG_VERSION_URL`, and `CHANGELOG_SINCE=2026-12-31T00:00:00-05:00` (see the backfill notes above; not the bare date).
-6. Last, set the happli-coo variable `CHANGELOG_PUBLISH_ENABLED=true`.
-
+6. **Still open, last:** set the happli-coo variable `CHANGELOG_PUBLISH_ENABLED=true`.
