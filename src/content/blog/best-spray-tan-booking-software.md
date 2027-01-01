@@ -2,7 +2,7 @@
 title: 'Best spray tan booking software in 2026 (priced and compared)'
 description: 'Six booking apps for spray tan studios and mobile artists, with prices from each vendor, who each one fits, and what to check before you switch.'
 pubDate: 2026-12-29T12:00:00-05:00
-updatedDate: 2026-12-31T12:00:00-05:00
+updatedDate: 2027-01-01T12:00:00-05:00
 author: grant
 tags: ['spray tan', 'booking software', 'comparison']
 faq:
@@ -138,7 +138,7 @@ Switching is mostly planning. Start in a quiet week, not the month before prom.
 - **Move your booking link.** Update your Instagram bio, website button and Google Business Profile on the same day.
 - **Keep the old account for a month** in case you need to look something up.
 
-With Happli, our team does the CSV import for you for free, and reminders for imported bookings stay off until you pick a start date. [Book a demo](https://tidycal.com/gkantsios/happli-demo) and we'll walk through it with your own schedule, or [compare in detail](/compare/) first.
+Whichever tool you pick, write your deposit and cancellation rules before you switch; our [spray tan cancellation policy template](/blog/spray-tan-cancellation-policy-template/) has three versions to copy. With Happli, our team does the CSV import for you for free, and reminders for imported bookings stay off until you pick a start date. [Book a demo](https://tidycal.com/gkantsios/happli-demo) and we'll walk through it with your own schedule, or [compare in detail](/compare/) first.
 
 ## Sources
 
