@@ -2,6 +2,43 @@
 
 One entry per daily `/seo` run, newest first. Each entry says what shipped, the PR, what was checked on the live site after the merge, and what's left for the next run. The loop and its rules are in `GUARDRAILS.md`.
 
+## 2027-01-01: daily batch 4
+
+Branch: `growth/daily-batch-4`
+PR: (filled after opening)
+
+**Shipped**
+
+1. **/compare/vagaro/ recheck (correct).** Checked against vagaro.com/pro/pricing and vagaro.com/pro/tanning-salon-software on Jan 1, 2027. Vagaro now lists three plans: Standard ($23.99/month as an exclusive rate for the first 6 months, regularly $30), Free with Credit Card Processing (as low as $0/month when you process enough transactions, with a platform fee of up to 3% you can add on transactions) and Multi-Location (custom pricing). Fixed:
+   - Starting price: adds the $0 processing-based plan and "regularly $30" in place of "$30.00 shown struck through".
+   - Scaling: "$10 (US) per bookable calendar license, up to seven per location; each location has its own cost, with no added multi-location fee" → up to 7 calendars at $10 each, then unlimited at no extra cost, plus the custom-priced Multi-Location plan. The multi-location wording is gone from Vagaro's page.
+   - Trial: the exclusions (email marketing, text marketing, branded app) are no longer stated. Now: 30 days on Standard and on Free with Credit Card Processing, and the 1,000 free emails a month start after the trial ends (the page's new footnote).
+   - Payment processing: rates are still not on the pricing page; adds the free card reader's 12-month processing commitment and $150 early cancellation fee.
+   - Pricing section rewritten for the three plans, the platform fee, the trial, no setup/signup/cancellation fees, and the Online Shopping Cart ($10/month) for deposits. Add-on prices (text from $20, forms $10, payroll $34 + $5/employee) unchanged.
+   - Every Vagaro claim on the page was rechecked, so both Vagaro footnotes now say Jan 1, 2027. The open `todo:` about card rates now records the Jan 1 check.
+2. **/compare/vagaro-vs-square/ recheck (correct).** The same stale Vagaro claims (per-location calendar licenses, "no added multi-location fee", trial exclusions, "one subscription", "$30.00 shown struck through") are fixed in the table, pricing section, "Pick Vagaro if…" list and two FAQ answers, and the cheaper-plan FAQ now mentions Vagaro's $0 processing-based plan. Vagaro pricing-page claims cite a new Jan 1, 2027 footnote (`v-price-jan`). Square claims and Vagaro's help-article claims were not rechecked and keep their Nov 22, 2026 footnotes; the intro says which is which.
+3. **/compare/ hub Vagaro row (correct).** Adds the $0 processing-based plan and "regularly $30" to the row, which now has its own "Checked Jan 1, 2027". The other competitor rows keep Oct 21, 2026. The intro line now says "checked on the date in each row", and the meta description no longer gives one date.
+4. **No change needed:** the Vagaro numbers on /blog/vagaro-alternatives/ (checked Dec 30) and /blog/best-spray-tan-booking-software/ (checked Dec 29) match Vagaro's pages today, so those claims and dates were left alone.
+5. **New page: spray tan cancellation policy template.** `/blog/spray-tan-cancellation-policy-template/`, by the Happli team, from `.seo/briefs/spray-tan-cancellation-policy-template.md` (about 1,390 words of body copy plus five FAQs). It covers what a policy should cover (notice window, late cancellations, no-shows, deposits, exceptions), three copy-paste templates (relaxed, standard, strict), where to post the policy, a script for enforcing it kindly, and a short, factual section on automating it in Happli. Happli claims match the live /features/ and /spray-tan-studio-software/ pages (percentage deposits, confirmation once the deposit is paid, cancellation window in booking rules, no-show fee through a Stripe payment link, reminders once turned on). It has no statistics and no external sources. All percentages are labeled as examples, with a plain not-legal-advice note. Visible FAQ and FAQPage schema.
+6. **Internal links** to the new page from /blog/how-to-reduce-no-shows-with-deposits/ (under its copy-paste policy), /blog/best-spray-tan-booking-software/ (switching section), /spray-tan-studio-software/ (priority page) and the /compare/ crawl hub (its "also" paragraph under the price table). The new page links back to /spray-tan-studio-software/ with a soft CTA, "Collect deposits and no-show fees automatically", tagged `data-umami-event="Soft CTA"`. These three articles and pages, the /blog/ and /compare/ hubs, the two Vagaro compare pages and the new page are dated 2027-01-01 in `src/config/sitemap-lastmod.json` (and in `updatedDate` for the articles).
+
+**Verified before the PR**
+
+`npm run build` (28 sitemap URLs, every one with a lastmod from the map; Umami check OK), `npm run check` (0 errors), `npm test` (146 pass) and the truth check (0 contradictions). `npm test` needed `TMPDIR` on the repo's filesystem in this sandbox, because the build-based tests move files out of the repo, and `/tmp` is a separate device here (EXDEV). The test code is unchanged. The new page is built with a self canonical, FAQPage schema, `data-umami-event` on the demo link and the soft CTA, and no noindex/nofollow. `node scripts/indexnow-ping.mjs --dry-run` read the live sitemap (pre-merge), so it had nothing to submit yet.
+
+**Live check after the merge (to do)**
+
+- `/blog/spray-tan-cancellation-policy-template/` returns 200, has no noindex, and is in the live sitemap with `lastmod` 2027-01-01.
+- `/compare/vagaro/` and `/compare/vagaro-vs-square/` show the three Vagaro plans and no "multi-location fee" or trial-exclusion wording; `/compare/` shows the Vagaro row checked Jan 1, 2027.
+
+**Next**
+
+- The /compare/ hub rows for Square, Mangomint and GlossGenius still say Oct 21, 2026; recheck them (GlossGenius's Dec 31 prices match its row).
+- /compare/vagaro-vs-square/: recheck the Square pricing page and the Vagaro and Square help articles (last checked Nov 22, 2026).
+- Compare page titles still say "(2026)"; decide whether to move them to 2027 on the next recheck.
+- Check index state for `/blog/spray-tan-cancellation-policy-template/` around 2027-01-04.
+- Open `todo:` on /compare/vagaro/: whether Standard's price includes the first bookable calendar.
+
 ## 2026-12-31: daily batch 3
 
 Branch: `growth/daily-batch-3`

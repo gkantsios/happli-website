@@ -2,7 +2,7 @@
 title: 'How to reduce no-shows with deposits'
 description: 'Booking software with deposits cuts no-shows when the policy is clear. How much to take, when, what to tell clients, and what to do if someone skips.'
 pubDate: 2026-11-22T12:00:00-05:00
-updatedDate: 2026-12-29T12:00:00-05:00
+updatedDate: 2027-01-01T12:00:00-05:00
 author: grant
 tldr:
   - 'A deposit turns a maybe into a commitment. Take it when the client books, not later, so the slot only exists once money is down.'
@@ -105,7 +105,7 @@ Deposits cut no-shows. They don't end them. Decide the routine now:
 
 ## A deposit and cancellation policy you can copy
 
-Use this as a starting point. Change the amounts and times to fit your studio, and check it against your local rules. It isn't legal advice, so have it reviewed if you're unsure.
+Use this as a starting point. Change the amounts and times to fit your studio, and check it against your local rules. It isn't legal advice, so have it reviewed if you're unsure. Run a spray tan studio? Our [spray tan cancellation policy template](/blog/spray-tan-cancellation-policy-template/) has relaxed, standard and strict versions, with prep and mobile-appointment rules.
 
 > **Deposits and cancellations**
 >
