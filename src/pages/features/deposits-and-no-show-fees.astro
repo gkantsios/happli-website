@@ -1,0 +1,216 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import PageIntro from '../../components/sections/PageIntro.astro';
+import SectionHead from '../../components/sections/SectionHead.astro';
+import Split from '../../components/sections/Split.astro';
+import FeatureGrid, { type Feature } from '../../components/sections/FeatureGrid.astro';
+import Faq, { type FaqItem } from '../../components/sections/Faq.astro';
+import CtaBand from '../../components/sections/CtaBand.astro';
+import FeatureVisual from '../../components/mocks/FeatureVisual.astro';
+import { breadcrumbs, type Crumb } from '../../lib/jsonld';
+
+const title = 'Deposits and No-Show Fees for Spray Tan Studios | Happli';
+const description =
+  'How deposits and no-show fees work in Happli: set a percentage, require it online, at the desk or both, and collect a fee when a client skips.';
+
+const crumbs: Crumb[] = [
+  { name: 'Home', href: '/' },
+  { name: 'Features', href: '/features/' },
+  { name: 'Deposits and no-show fees', href: '/features/deposits-and-no-show-fees/' },
+];
+
+// Claims below come from /features (#payments, #online-booking, #settings, #reports), /spray-tan-studio-software/,
+// /pricing/, the changelog, and the help center articles i1 (Stripe), i3 (deposits and no-show fees) and
+// i4 (refunds). The help center collects deposits and no-show fees "on Stripe's page"; /features says "a secure
+// payment link". This page says "a secure Stripe payment page", which both support.
+// The help center says "percent of the booked total"; /features says "percentage of the service". This page says
+// "percentage of the booked service".
+const helpBase = 'https://support.gohappli.com/hc/happli-help/articles/';
+const helpDeposits = `${helpBase}i3-how-do-deposits-and-no-show-fees-work`;
+const helpStripe = `${helpBase}i1-how-do-i-connect-stripe-so-i-can-take-card-payments`;
+const helpRefund = `${helpBase}i4-how-do-i-refund-a-payment`;
+
+const settings: Feature[] = [
+  { icon: 'card', title: 'Deposit percentage', body: 'Require a deposit as a percentage of the booked service, for example 25%.' },
+  { icon: 'users', title: 'Who pays one', body: 'Require it for online bookings, bookings by your team, or both.' },
+  { icon: 'receipt', title: 'No-show fee percentage', body: 'Turn on a no-show fee and set its percentage. Happli uses your current setting when you collect it.' },
+  { icon: 'clock', title: 'Cancellation window', body: 'Set it in your booking rules, with the minimum notice for online bookings and how far ahead clients can book.' },
+  { icon: 'shield', title: 'Your own Stripe account', body: 'Deposits and no-show fees are charged on your Stripe account. Stripe’s fees apply, and Happli takes no cut.' },
+  { icon: 'check', title: 'Refunds from the appointment', body: 'Refund a paid deposit or no-show fee in full from its line on the appointment.' },
+];
+
+const faq: FaqItem[] = [
+  {
+    q: 'Do I need Stripe to take deposits in Happli?',
+    a: 'Yes. Connect your own Stripe account in Settings › Payments first. Deposits and no-show fees only start once Stripe has enabled charges and you have turned them on. Charges are made on your Stripe account at Stripe’s standard rate, and Happli takes no cut.',
+  },
+  {
+    q: 'Can I require a deposit for phone and walk-in bookings too?',
+    a: 'Yes. Under Require for, choose online bookings, bookings by your team, or both. For a booking your team makes, open the appointment on the Calendar and click Collect deposit on its Deposit line. Once it’s paid, the appointment shows a Deposit paid tag.',
+  },
+  {
+    q: 'Does the deposit come off what the client pays at checkout?',
+    a: 'Yes. A paid deposit comes off the balance at checkout, so the client only pays what is still due.',
+  },
+  {
+    q: 'How do I charge a no-show fee in Happli?',
+    a: 'Turn on Charge a no-show fee in Settings › Deposits & no-shows and set the percentage. When a client doesn’t turn up, open the appointment, choose More › No-show, then click Collect no-show fee and take the payment on a secure Stripe page.',
+  },
+  {
+    q: 'Can I refund a deposit or no-show fee?',
+    a: 'Yes. Open the appointment and click Refund next to the paid Deposit or No-show fee line. The full amount goes back to the client’s card, and it can’t be undone from Happli. For a partial refund, use your Stripe dashboard.',
+  },
+];
+---
+
+<BaseLayout title={title} description={description} jsonLd={[breadcrumbs(crumbs)]}>
+  <div class="wrap crumbs-top"><Breadcrumbs items={crumbs} /></div>
+
+  <PageIntro
+    eyebrow="Deposits and no-show fees"
+    title="Clients pay a deposit to book. You collect a fee when they don't show."
+    lede="A spray tan slot someone skips is an hour you can't sell. In Happli, clients pay a deposit on your booking page before the time is theirs, and when someone doesn't show, you collect a no-show fee from the appointment."
+  />
+
+  <Split id="step-settings" eyebrow="Step 1" title="Connect Stripe and set your percentages">
+    <div slot="mock"><FeatureVisual kind="settings" /></div>
+    <p>
+      Connect your own Stripe account in Settings › Payments. Then open Settings › Deposits &amp; no-shows, turn on
+      Require a deposit, enter a percentage and choose who it applies to: online bookings, bookings by your team, or both.
+      Under No-shows, turn on Charge a no-show fee and enter its percentage.
+    </p>
+    <p>Changes save by themselves and apply to appointments booked after you save.</p>
+  </Split>
+
+  <Split id="step-booking" eyebrow="Step 2" title="Clients pay the deposit to finish booking" reverse>
+    <div slot="mock"><FeatureVisual kind="booking" /></div>
+    <p>
+      On the last step of your booking page, clients see how much is due now and pay on a secure Stripe page. The booking
+      is only made once the deposit goes through. If they back out, nothing is booked and the time stays open.
+    </p>
+    <p>
+      For a booking your team makes by phone or at the desk, open the appointment on the Calendar and click Collect
+      deposit. Once it's paid, the appointment shows a Deposit paid tag.
+    </p>
+  </Split>
+
+  <Split id="step-checkout" eyebrow="Step 3" title="Check out the balance, or collect the no-show fee">
+    <div slot="mock"><FeatureVisual kind="payments" /></div>
+    <p>
+      When the client arrives, the deposit comes off the balance at checkout, so you only collect what's still owed,
+      plus any tip and sales tax.
+    </p>
+    <p>
+      When a client doesn't turn up, open the appointment and choose More › No-show. Click Collect no-show fee and take
+      the payment on a secure Stripe page. The no-show goes into the client's history and your reports.
+    </p>
+  </Split>
+
+  <section class="section" aria-labelledby="set-title">
+    <div class="wrap">
+      <SectionHead eyebrow="What you can set" title="Your deposit and no-show rules, in one place." id="set-title" />
+      <FeatureGrid items={settings} columns={3} />
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="day-title">
+    <div class="wrap narrow">
+      <SectionHead eyebrow="For spray tan studios" title="What a Thursday looks like" id="day-title" />
+      <p>
+        Say your studio requires a 25% deposit for online bookings and bookings by your team, with a 50% no-show fee.
+        These are example numbers; you pick your own.
+      </p>
+      <ul class="day">
+        <li>
+          <strong>Wednesday night:</strong> a new client books a $60 custom spray tan for Thursday, 1:15 pm, on their
+          phone. They pay the $15 deposit on the last step, and the booking is made.
+        </li>
+        <li>
+          <strong>Thursday morning:</strong> a regular calls to book a 4 pm tan. Your front desk books it, clicks
+          Collect deposit on the appointment, and takes the deposit before the call ends.
+        </li>
+        <li>
+          <strong>Thursday, 1:15 pm:</strong> the online client arrives. At checkout, the $15 deposit comes off, and
+          they pay the $45 balance plus a tip.
+        </li>
+        <li>
+          <strong>Thursday, 4:15 pm:</strong> the 4 pm client hasn't come. You choose More › No-show, click Collect
+          no-show fee and take the payment on a secure Stripe page. The no-show is now on that client's history.
+        </li>
+      </ul>
+      <p>
+        Whether you keep, move or refund a deposit is your policy, so write it down and show it before clients book.
+        Our <a href="/blog/spray-tan-cancellation-policy-template/">spray tan cancellation policy template</a> has three
+        versions to copy, and <a href="/blog/how-to-reduce-no-shows-with-deposits/">how to reduce no-shows with deposits</a> covers how much to take and what to tell clients. Repeat the rules in your <a href="/features/#reminders">reminders and confirmations</a>, which you can edit in your own words.
+      </p>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="know-title">
+    <div class="wrap narrow">
+      <SectionHead eyebrow="Good to know" title="Before you turn them on" id="know-title" />
+      <ul class="day">
+        <li>Turning deposits off also stops you collecting deposits on appointments already booked.</li>
+        <li>A no-show fee always uses your current percentage, not the one set when the client booked.</li>
+        <li>Refunds from the appointment are for the full amount. For a partial refund, use your Stripe dashboard.</li>
+        <li>Stripe pays out to your bank on Stripe's schedule, and you can see payouts and fees in your Stripe dashboard.</li>
+        <li>Reports show deposits, no-show fees and no-shows, with card and marked-paid totals.</li>
+      </ul>
+      <p>
+        Step-by-step help: <a href={helpDeposits} rel="noopener">how deposits and no-show fees work</a>, <a href={helpStripe} rel="noopener">connecting Stripe</a> and <a href={helpRefund} rel="noopener">refunding a payment</a> in the Happli help center.
+      </p>
+    </div>
+  </section>
+
+  <Faq items={faq} title="Deposits and no-show fees FAQ" id="deposits-faq" />
+
+  <section class="section" aria-labelledby="related-title">
+    <div class="wrap narrow">
+      <h2 id="related-title" class="related-title">Related</h2>
+      <p class="also">
+        See <a href="/features/#payments">every payment feature</a>, <a href="/features/#online-booking">online booking</a> and <a href="/spray-tan-studio-software/">how Happli works for spray tan studios</a>. Moving from Vagaro? Read <a href="/blog/switch-from-vagaro-to-happli/">how to switch from Vagaro to Happli</a>. Deposits and no-show fees are
+        part of Happli's one plan, with no add-on: <a href="/pricing/" data-umami-event="Soft CTA" data-umami-event-location="deposits-related">see pricing</a>.
+      </p>
+    </div>
+  </section>
+
+  <CtaBand
+    title="Stop holding slots for people who don't come."
+    body="See deposits and no-show fees working with your own services and schedule."
+    secondary={{ label: 'Get started', href: '/signup/' }}
+  />
+</BaseLayout>
+
+<style>
+  .crumbs-top {
+    padding-top: 24px;
+  }
+  .narrow {
+    max-width: 52em;
+  }
+  .narrow > p,
+  .day {
+    margin-top: 20px;
+    font-size: 16px;
+    color: var(--ink-2);
+  }
+  .day {
+    padding-left: 1.2em;
+    display: grid;
+    gap: 10px;
+  }
+  .related-title {
+    font-size: 24px;
+  }
+  .also {
+    margin-top: 12px;
+    font-size: 15px;
+    color: var(--ink-2);
+  }
+  .narrow a {
+    color: var(--coral-ink);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+</style>

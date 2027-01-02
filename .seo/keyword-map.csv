@@ -15,8 +15,9 @@ beauty studio booking software,commercial,TODO,TODO,/,high,live
 booking software for beauty salons,commercial,TODO,TODO,/,medium,live
 booking software for estheticians,commercial,TODO,TODO,/features/,medium,planned
 booking software for lash artists,commercial,TODO,TODO,/features/,low,planned
-appointment booking software with deposits,commercial,TODO,TODO,/features/,medium,planned
-booking software with deposits and no-show fees,commercial,TODO,TODO,/features/,medium,planned
+appointment booking software with deposits,commercial,TODO,TODO,/features/deposits-and-no-show-fees/,medium,live
+booking software with deposits and no-show fees,commercial,TODO,TODO,/features/deposits-and-no-show-fees/,medium,live
+spray tan booking software with deposits,commercial,TODO,TODO,/features/deposits-and-no-show-fees/,medium,live
 salon software with text reminders,commercial,TODO,TODO,/features/,medium,planned
 ai receptionist for salon,commercial,TODO,TODO,/,low,planned
 ai business partner for beauty salon,commercial,TODO,TODO,/,low,planned
@@ -30,6 +31,9 @@ glossgenius vs vagaro,comparison,TODO,TODO,/compare/glossgenius/,medium,planned
 vagaro alternative,comparison,TODO,TODO,/compare/vagaro/,high,live
 vagaro alternatives,comparison,TODO,TODO,/blog/vagaro-alternatives/,high,live
 vagaro alternatives for beauty studios,comparison,TODO,TODO,/compare/vagaro/,medium,live
+switch from vagaro,informational,TODO,TODO,/blog/switch-from-vagaro-to-happli/,medium,live
+how to export clients from vagaro,informational,TODO,TODO,/blog/switch-from-vagaro-to-happli/,medium,live
+move from vagaro to another booking system,informational,TODO,TODO,/blog/switch-from-vagaro-to-happli/,low,live
 mangomint pricing,commercial,TODO,TODO,/compare/mangomint/,medium,live
 glossgenius pricing,commercial,TODO,TODO,/compare/glossgenius/,medium,live
 vagaro pricing,commercial,TODO,TODO,/compare/vagaro/,medium,live

@@ -2,7 +2,7 @@
 title: 'Happli vs Vagaro for spray tan studios (2026)'
 description: 'How Happli and Vagaro compare on price, booking, reminders, waitlist and payments for spray tan studios and beauty pros. Sourced and checked Jan 1, 2027.'
 pubDate: 2026-10-15
-updatedDate: 2027-01-01
+updatedDate: 2027-01-02
 author: 'Happli team'
 competitor: 'Vagaro'
 tags: ['comparison', 'vagaro']
@@ -53,7 +53,7 @@ Vagaro is clearly the cheaper starting point. Happli costs more and aims to earn
 - **Built for spray tan studios.** Deposits, prep-instruction messages and mobile appointments with "on my way" texts are part of the product, set up for a spray tan day.[^happli]
 - **A short list instead of a wide menu.** The Needs you list pulls open gaps, waitlist matches and drafted texts into one place, and gap offers go out only after you approve them.[^happli]
 - **Your money goes to you.** Charges are on your own Stripe account at Stripe's standard rate, with no Happli markup.[^happli]
-- **Free setup and client import**, from CSV, done by our team.[^happli]
+- **Free setup and client import**, from CSV, done by our team.[^happli] Here's [how to switch from Vagaro to Happli](/blog/switch-from-vagaro-to-happli/), from exporting your client list to switch-over day.
 
 ## Who should pick Vagaro
 

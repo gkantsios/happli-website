@@ -19,6 +19,16 @@ function expectedRoutes() {
   const routes = readdirSync(path.join(root, 'src/pages'))
     .filter((f) => f.endsWith('.astro') && !hidden.has(f.replace('.astro', '')))
     .map((f) => (f === 'index.astro' ? '/' : `/${f.replace('.astro', '')}/`));
+  // Static pages one folder down (e.g. src/pages/features/deposits-and-no-show-fees.astro). Folders with a
+  // [slug] route are content sections, handled below or kept out of the sitemap (compare-v2, guides, for, alternatives).
+  for (const dir of readdirSync(path.join(root, 'src/pages'), { withFileTypes: true })) {
+    if (!dir.isDirectory()) continue;
+    const files = readdirSync(path.join(root, 'src/pages', dir.name));
+    if (files.some((f) => f.startsWith('['))) continue;
+    for (const f of files.filter((f) => f.endsWith('.astro'))) {
+      routes.push(f === 'index.astro' ? `/${dir.name}/` : `/${dir.name}/${f.replace('.astro', '')}/`);
+    }
+  }
   for (const section of ['blog', 'compare']) {
     if (!sections[section]) continue;
     routes.push(`/${section}/`);
@@ -47,21 +57,22 @@ test('the checked-in map passes every rule the build enforces', () => {
 });
 
 test('lastmodFor reads the map and throws for a page that is not in it', () => {
-  assert.equal(lastmodFor('https://gohappli.com/blog/vagaro-alternatives/'), '2026-12-30');
+  assert.equal(lastmodFor('https://gohappli.com/blog/get-your-studio-recommended-in-chatgpt/'), '2026-12-29');
   assert.equal(lastmodFor('https://gohappli.com/privacy/'), '2026-12-31');
   assert.throws(() => lastmodFor('https://gohappli.com/no-such-page/'), new RegExp(MAP_FILE.replace(/[./]/g, '\\$&')));
 });
 
 test('mapProblems catches missing, stale, future, mismatched and stale-hub entries', () => {
-  const routes = ['/', '/blog/', '/blog/vagaro-alternatives/'];
-  const ok = { '/': '2026-12-29', '/blog/': '2026-12-30', '/blog/vagaro-alternatives/': '2026-12-30' };
+  // A real article (pubDate 2026-11-11, updatedDate 2026-12-29), since mapProblems reads its frontmatter.
+  const routes = ['/', '/blog/', '/blog/get-your-studio-recommended-in-chatgpt/'];
+  const ok = { '/': '2026-12-29', '/blog/': '2026-12-29', '/blog/get-your-studio-recommended-in-chatgpt/': '2026-12-29' };
   assert.deepEqual(mapProblems(routes, ok, TODAY), []);
   const problems = (m) => mapProblems(routes, m, TODAY).join('\n');
   assert.match(problems({ ...ok, '/': undefined }), /\/ is in the sitemap but has no entry/);
   assert.match(problems({ ...ok, '/gone/': '2026-01-01' }), /\/gone\/ is in .* but not in the sitemap/);
   assert.match(problems({ ...ok, '/': '2026-12-31' }), /in the future/);
-  assert.match(problems({ ...ok, '/blog/vagaro-alternatives/': '2026-12-29' }), /frontmatter/);
-  assert.match(problems({ ...ok, '/blog/': '2026-12-29' }), /older than its newest article/);
+  assert.match(problems({ ...ok, '/blog/get-your-studio-recommended-in-chatgpt/': '2026-12-28' }), /frontmatter/);
+  assert.match(problems({ ...ok, '/blog/': '2026-11-10' }), /older than its newest article/);
 });
 
 test('builtSitemapProblems fails when the sitemap is missing or was written with other dates', () => {

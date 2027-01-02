@@ -2,6 +2,41 @@
 
 One entry per daily `/seo` run, newest first. Each entry says what shipped, the PR, what was checked on the live site after the merge, and what's left for the next run. The loop and its rules are in `GUARDRAILS.md`.
 
+## 2027-01-02: daily batch 5
+
+Branch: `growth/daily-batch-5`
+PR: (filled after opening)
+
+**Shipped**
+
+1. **New page: deposits and no-show fees (feature page).** `/features/deposits-and-no-show-fees/` (`src/pages/features/deposits-and-no-show-fees.astro`), from `.seo/templates/feature-page.md` and the `/spray-tan-studio-software/` layout. Product-specific intent, separate from the general advice in `/blog/how-to-reduce-no-shows-with-deposits/`, whose title and focus are unchanged. H1 "Clients pay a deposit to book. You collect a fee when they don't show." It has three setup-and-use steps (connect Stripe and set percentages; clients pay to finish booking, or the desk clicks Collect deposit; the deposit comes off at checkout, or More › No-show then Collect no-show fee), what you can set, a spray tan Thursday with example numbers, good-to-know notes (turning deposits off, current no-show percentage, full refunds only from the appointment, Stripe payouts), five FAQs with FAQPage schema, visible breadcrumbs plus BreadcrumbList, and a self canonical. Facts come from /features/, /spray-tan-studio-software/, /pricing/ and help articles i1, i3 and i4. Where the sources differ it uses wording both support: "a secure Stripe page" (i3 says Stripe's page, /features/ says a secure payment link) and "percentage of the booked service" (i3 says booked total, /features/ says the service). No price figures; it says deposits and no-show fees are in the one plan and links to /pricing/ (`data-umami-event="Soft CTA"`). Also listed under Product in `public/llms.txt`.
+2. **New page: switching from Vagaro to Happli.** `/blog/switch-from-vagaro-to-happli/`, by the Happli team, in `src/content/blog/`, since the guides section is off in `src/config/site.ts`. It covers telling us you're moving, Vagaro's Customer List export (owner only, Reports → Customers, Excel or PDF, filters carry into the export), appointments (Vagaro's article doesn't cover them, so no Vagaro menus are given; we point the studio to the right export), what Happli's team imports and what doesn't transfer, texting permission, reviewing imported data, a seven-step switch-over checklist and common mistakes. Happli's team does the import: the page claims no self-serve CSV import and no direct Vagaro integration, and one FAQ says plainly that Happli doesn't connect to Vagaro. The Vagaro claims link to Vagaro's own support article, checked Jan 2, 2027; Happli claims come from help articles k1, f1 and b2 and /pricing/. Visible FAQ with FAQPage schema.
+3. **Internal links (in the main content).**
+   - To the feature page: /features/ (the related paragraph), /spray-tan-studio-software/ (its "also" paragraph) and /blog/how-to-reduce-no-shows-with-deposits/ ("How Happli helps"). The feature page links back to the no-show article and the cancellation policy template.
+   - To the Vagaro guide: /compare/vagaro/ ("Where Happli is different", the client import bullet), /blog/vagaro-alternatives/ (step 2 of "How to leave Vagaro") and the /compare/ crawl hub ("also" paragraph).
+   - The two new pages link to each other.
+   - Also fixed a missing space on /compare/ ("template</a>has three" → "template has three"): a line break next to a link tag is dropped by the HTML compressor.
+4. **Directory listing brief (internal draft, not submitted).** `.seo/briefs/directory-listings-capterra-getapp-software-advice.md`: tagline, short and long descriptions, suggested categories, a shipped-only feature list, current pricing from the live /pricing/, company and website details, and notes per directory. capterra.com, getapp.com and softwareadvice.com returned 403 to automated fetches today, so vendor-portal URLs, category names, field limits and requirements are marked unconfirmed. It has no reviews, ratings or customers. Submitting stays with Grant (NY-1 in `needs-you.md`).
+5. **Sitemap lastmod.** `src/config/sitemap-lastmod.json` and `updatedDate` moved to 2027-01-02 for /features/, /spray-tan-studio-software/, /blog/how-to-reduce-no-shows-with-deposits/, /blog/vagaro-alternatives/ (first `updatedDate`) and /compare/vagaro/, plus the /blog/ and /compare/ hubs and the two new pages.
+6. **Test fix.** `scripts/test/sitemap-lastmod.test.mjs` now counts static pages one folder down (like the new `src/pages/features/` page) as sitemap routes. Its fixtures now use `/blog/get-your-studio-recommended-in-chatgpt/`, which this batch doesn't touch, instead of `/blog/vagaro-alternatives/`, whose date moved.
+
+**Verified before the PR**
+
+`npm run build` (30 sitemap URLs, each with its lastmod from the map; Umami check OK), `npm run check` (0 errors), `npm test` (129 + 17 pass, with `TMPDIR` on the repo's filesystem) and the truth check (0 contradictions). Both new pages are built with a self canonical, FAQPage and BreadcrumbList schema, `data-umami-event` on every CTA, and no noindex or nofollow.
+
+**Live check after the merge (to do)**
+
+- `/features/deposits-and-no-show-fees/` and `/blog/switch-from-vagaro-to-happli/` return 200, have no noindex, and are in the live sitemap with `lastmod` 2027-01-02.
+- The new links show on /features/, /spray-tan-studio-software/, /compare/, /compare/vagaro/ and the two blog posts.
+
+**Next**
+
+- Grant: NY-1, the directory listings (submit, edit or not now).
+- Check index state for both new pages around 2027-01-05.
+- The Vagaro guide gives no Vagaro steps for exporting appointments, because Vagaro's support site blocked automated fetches and no official source was on hand. Add them once an official Vagaro article is read and dated.
+- /features/#switching still says "CSV import … with a preview" (and its `TODO confirm` notes that the import is run by Happli's team). Decide whether to reword it to match the help center.
+- Carried over: recheck the /compare/ hub rows for Square, Mangomint and GlossGenius (Oct 21, 2026), and Square on /compare/vagaro-vs-square/ (Nov 22, 2026).
+
 ## 2027-01-01: daily batch 4
 
 Branch: `growth/daily-batch-4`
