@@ -2,7 +2,7 @@
 title: 'How to reduce no-shows with deposits'
 description: 'Booking software with deposits cuts no-shows when the policy is clear. How much to take, when, what to tell clients, and what to do if someone skips.'
 pubDate: 2026-11-22T12:00:00-05:00
-updatedDate: 2027-01-01T12:00:00-05:00
+updatedDate: 2027-01-02T12:00:00-05:00
 author: grant
 tldr:
   - 'A deposit turns a maybe into a commitment. Take it when the client books, not later, so the slot only exists once money is down.'
@@ -129,7 +129,7 @@ Use this as a starting point. Change the amounts and times to fit your studio, a
 
 ## How Happli helps
 
-Happli is booking software for salons, spas and beauty studios, with deposits built in. You can require a deposit as a percent of the booked total, for online bookings, bookings by your team, or both. When a deposit is required online, the booking is confirmed once it's paid. Payments go through your own Stripe account, Happli takes no cut of them, and deposits already paid come off the balance at checkout. You set your cancellation window in your booking rules, and when a client doesn't show, you mark the no-show and, if you've turned on a no-show fee, collect it through a secure Stripe payment link. Confirmations and reminders go out by text or email in your own wording, once you turn them on, and reports show deposits, no-show fees and no-shows. See [all of Happli's features](/features/), or read [how deposits and no-show fees work](https://support.gohappli.com/hc/happli-help/articles/i3-how-do-deposits-and-no-show-fees-work) in our help center.
+Happli is booking software for salons, spas and beauty studios, with deposits built in. You can require a deposit as a percent of the booked total, for online bookings, bookings by your team, or both. When a deposit is required online, the booking is confirmed once it's paid. Payments go through your own Stripe account, Happli takes no cut of them, and deposits already paid come off the balance at checkout. You set your cancellation window in your booking rules, and when a client doesn't show, you mark the no-show and, if you've turned on a no-show fee, collect it through a secure Stripe payment link. Confirmations and reminders go out by text or email in your own wording, once you turn them on, and reports show deposits, no-show fees and no-shows. See [how to set up deposits and no-show fees in Happli](/features/deposits-and-no-show-fees/), [all of Happli's features](/features/), or the help center article on [how deposits and no-show fees work](https://support.gohappli.com/hc/happli-help/articles/i3-how-do-deposits-and-no-show-fees-work).
 
 A booking page that takes deposits also matters when new clients find you through AI search. We cover that in [how to get your beauty studio recommended in ChatGPT](/blog/get-your-studio-recommended-in-chatgpt/).
 

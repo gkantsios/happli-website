@@ -2,6 +2,7 @@
 title: 'Vagaro alternatives for beauty and spray tan studios (2026)'
 description: 'Thinking of leaving Vagaro? Five alternatives for beauty and spray tan studios, priced from each vendor, plus good reasons to stay and how to switch.'
 pubDate: 2026-12-30T12:00:00-05:00
+updatedDate: 2027-01-02T12:00:00-05:00
 author: happli-team
 tags: ['vagaro', 'booking software', 'comparison']
 faq:
@@ -110,7 +111,7 @@ We'd rather you pick the right tool than switch twice. Happli is probably not fo
 Pick a quiet week, not the run-up to prom or wedding season.
 
 1. **Check your commitments.** Note when your card reader's 12-month processing term ends, and which add-ons you pay for.[^vagaro]
-2. **Export your data.** Ask Vagaro for your clients, services, team and future appointments as files, and list any packages, gift certificates and memberships clients have already paid for, so you can honor them.
+2. **Export your data.** Ask Vagaro for your clients, services, team and future appointments as files, and list any packages, gift certificates and memberships clients have already paid for, so you can honor them. Moving to Happli? Our guide to [switching from Vagaro to Happli](/blog/switch-from-vagaro-to-happli/) covers Vagaro's client list export and what transfers.
 3. **Import and check.** Most alternatives import for you: GlossGenius and Mangomint list free data transfer, Fresha supports importing client details, and Happli's team does the CSV import for free.[^gloss][^mango][^fresha][^happli]
 4. **Pick a switch-over date for reminders.** Until that date, leave reminders on in Vagaro and off in the new tool, so no client gets two texts for one appointment. In Happli, reminders for imported bookings stay off until you choose that date.[^happli-features]
 5. **Move every booking link on the same day.** Vagaro lists booking on Instagram, Facebook and Apple Maps,[^vagaro] so update each of those, plus your website button and Google Business Profile.

@@ -13,7 +13,7 @@ Since December 29, 2026, `/seo` runs a daily ship loop on gohappli.com: measure,
 | `truth.md`, `attributes.md`, `content-ledger.md`, `link-inventory.md`, `radar.md`, `needs-you.md` | Skill state, filled in by the first `/seo` run's foundation step |
 | `runs/` | One record per run |
 | `keyword-map.csv` | Target keywords, intent, target URL, priority and status. Volume and difficulty are `TODO` until filled from free sources and Search Console |
-| `briefs/` | Article briefs: best spray tan booking software, Mangomint vs GlossGenius vs Happli, spray tan cancellation policy template |
+| `briefs/` | Article briefs: best spray tan booking software, Mangomint vs GlossGenius vs Happli, spray tan cancellation policy template; plus a draft, unsubmitted directory listing brief for Capterra, GetApp and Software Advice (submitting stays with Grant) |
 | `templates/` | Starting points for compare pages, feature pages, how-to articles and free tool pages |
 | `tracking/README.md` | Search Console and Bing Webmaster Tools setup (done by Grant), IndexNow (automatic after each merge), plus the weekly ranking and AI-answer check |
 | `aeo.md` | Tactics for being cited by AI answers |
